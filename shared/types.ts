@@ -24,6 +24,7 @@ export interface Artist {
 }
 
 export interface Challenge {
+  coins?: number // monede acordate la finalizare; dacă lipsește, = xp
   id: string
   title: string
   description: string
@@ -35,6 +36,8 @@ export interface Challenge {
 }
 
 export interface Player {
+  coins?: number
+  purchasedIds?: string[]
   id: string
   name: string
   xp: number
@@ -61,3 +64,44 @@ export interface Friend { id: string; name: string; zoneId: ZoneId }
 export type FindRoute = (from: ZoneId, to: ZoneId, zones: Zone[], crowd: CrowdState) => Route | null
 
 export interface Presence { userId: string; zoneId: ZoneId; at: number }
+
+export interface ShopItem {
+  id: string
+  name: string
+  description: string
+  cost: number // în monede
+}
+
+export interface RoadEdge {
+  from: ZoneId
+  to: ZoneId
+  points: Point[] // de la centrul zonei "from" la centrul zonei "to", pe planul de 1000 x 600
+}
+
+export type PoiType = 'shop' | 'food' | 'toilet' | 'medical' | 'charging' | 'info'
+
+export interface Poi {
+  id: string
+  name: string
+  type: PoiType
+  zoneId: ZoneId
+  position: Point // pe planul de 1000 x 600
+}
+
+export interface PersonRef { code: string; name: string }
+
+export interface FriendInfo {
+  code: string
+  name: string
+  online: boolean
+  zoneId: ZoneId | null // doar dacă prietenul a bifat „Arată-mi locația"
+}
+
+export interface ProfileState {
+  code: string
+  name: string
+  share: boolean
+  friends: FriendInfo[]
+  incoming: PersonRef[] // cereri primite
+  outgoing: PersonRef[] // cereri trimise
+}
