@@ -21,6 +21,7 @@ const ERRORS: Record<string, string> = {
 };
 
 function translateError(err: unknown): string | null {
+  console.error('AUTH ERROR:', err);
   const code = (err as { code?: string })?.code ?? '';
   if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return null;
   return ERRORS[code] ?? 'A apărut o eroare. Încearcă din nou.';
