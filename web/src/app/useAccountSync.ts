@@ -1,14 +1,16 @@
 import { useEffect, useMemo } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { loadCloudProfile, saveCloudProfile } from '../lib/db'
 import { socket } from './socket'
 import { initialPlayer, useAppStore } from './store'
-import { getMyName, getSavedZone, loadPlayer, savePlayer, setActiveAccount } from './identity'
+import { getMyName, getPlayerTime, getSavedZone, loadPlayer, savePlayer, setActiveAccount } from './identity'
 import { isDemo } from './demo'
 import { zones } from './zones'
 
 let lastAccount: string | null = null
 
 // Fiecare cont are profilul lui: progres, nume, zonă, prieteni și cod de prieten.
+// Progresul se salvează pe dispozitiv și, pentru conturile reale, în cloud (Firestore: users/{uid}).
 // Trebuie apelat primul în Layout, ca restul hook-urilor să citească deja contul corect.
 export function useAccountSync() {
   const { user, isGuest } = useAuth()
@@ -24,7 +26,8 @@ export function useAccountSync() {
 
     const s = useAppStore.getState()
     const persist = accountId !== 'demo' // linkul ?demo=1 pornește mereu curat și nu salvează nimic
-    s.setPlayer((persist ? loadPlayer() : null) ?? { ...initialPlayer, name: getMyName() })
+    const local = persist ? loadPlayer() : null
+    s.setPlayer(local ?? { ...initialPlayer, name: getMyName() })
 
     const z = getSavedZone()
     useAppStore.setState({
@@ -39,8 +42,57 @@ export function useAccountSync() {
     socket.connect()
 
     if (!persist) return undefined
-    return useAppStore.subscribe((state, prev) => {
-      if (state.player !== prev.player) savePlayer(state.player)
+
+    // Cloud: doar pentru conturi reale (Google sau email), nu pentru invitat.
+    const cloudUid = user?.uid ?? null
+    let cancelled = false
+    let cloudReady = !cloudUid
+    let pending = false
+    let timer: number | undefined
+
+    const doPush = () => {
+      if (!cloudUid || !cloudReady) return
+      pending = false
+      void saveCloudProfile(cloudUid, useAppStore.getState().player, Date.now()).catch((e) => {
+        console.warn('Salvarea în cloud a eșuat (progresul rămâne pe dispozitiv):', e)
+      })
+    }
+    const schedulePush = () => {
+      if (!cloudUid || !cloudReady) return
+      pending = true
+      window.clearTimeout(timer)
+      timer = window.setTimeout(doPush, 1500)
+    }
+
+    const unsubscribe = useAppStore.subscribe((state, prev) => {
+      if (state.player === prev.player) return
+      savePlayer(state.player)
+      schedulePush()
     })
+
+    if (cloudUid) {
+      const localAt = getPlayerTime()
+      void loadCloudProfile(cloudUid)
+        .then((cloud) => {
+          if (cancelled) return
+          const cloudWins = !!cloud && cloud.updatedAt > localAt
+          if (cloud && cloudWins) useAppStore.getState().setPlayer(cloud.player)
+          cloudReady = true
+          // Dacă varianta locală e mai nouă (sau cloud-ul e gol), o urcăm în cloud.
+          if (!cloudWins) schedulePush()
+        })
+        .catch((e) => {
+          // Reguli nepublicate, fără internet etc.: rămânem pe progresul local.
+          console.warn('Citirea din cloud a eșuat (progresul rămâne pe dispozitiv):', e)
+        })
+    }
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+      if (pending) doPush() // nu pierdem ultima modificare la ieșirea din cont
+      unsubscribe()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountId])
 }

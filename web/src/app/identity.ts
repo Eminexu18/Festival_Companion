@@ -81,7 +81,7 @@ export const saveFriends = (list: string[]) => write(key('friends'), JSON.string
 export const getSavedZone = () => read(key('zone')) || null
 export const saveZone = (z: string | null) => write(key('zone'), z ?? '')
 
-// Progresul jucătorului (XP, monede, provocări, premii) se păstrează pe cont.
+// Progresul jucătorului (XP, monede, provocări, premii) se păstrează pe cont, cu ora ultimei modificări.
 export function loadPlayer(): Player | null {
   try {
     const v = JSON.parse(read(key('player')) ?? 'null') as Partial<Player> | null
@@ -99,7 +99,11 @@ export function loadPlayer(): Player | null {
   }
   return null
 }
-export const savePlayer = (p: Player) => write(key('player'), JSON.stringify(p))
+export function savePlayer(p: Player) {
+  write(key('player'), JSON.stringify(p))
+  write(key('player_at'), String(Date.now()))
+}
+export const getPlayerTime = (): number => Number(read(key('player_at')) ?? 0) || 0
 
 // Premii: ce a fost revendicat și emailul pentru tombolă (rămân pe dispozitiv, separat pe cont).
 export function getRedeemed(): string[] {
