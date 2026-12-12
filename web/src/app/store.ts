@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { CrowdState, Player, ProfileState, ZoneId } from '@shared/types'
+import { FESTIVAL_END, FESTIVAL_START } from '@shared/forecast'
 import type { FestivalNotification } from '../features/notifications'
 import { saveZone } from './identity'
 
@@ -27,6 +28,8 @@ interface AppState {
   alarmLead: number
   profile: ProfileState | null
   mapTarget: { zoneId: ZoneId; n: number } | null
+  festivalClock: number // ora festivalului, în minute din zi
+  clockRunning: boolean
   setCrowd: (crowd: CrowdState) => void
   setPlayer: (player: Player) => void
   pushNotification: (n: FestivalNotification) => void
@@ -39,6 +42,9 @@ interface AppState {
   setAlarmLead: (minutes: number) => void
   setProfile: (profile: ProfileState | null) => void
   setMapTarget: (t: { zoneId: ZoneId; n: number } | null) => void
+  setFestivalClock: (minutes: number) => void
+  setClockRunning: (running: boolean) => void
+  advanceClock: (delta: number) => void
 }
 
 export const useAppStore = create<AppState>()((set) => ({
@@ -54,6 +60,8 @@ export const useAppStore = create<AppState>()((set) => ({
   alarmLead: 15,
   profile: null,
   mapTarget: null,
+  festivalClock: FESTIVAL_START,
+  clockRunning: true,
   setCrowd: (crowd) => set({ crowd }),
   setPlayer: (player) => set({ player }),
   // Fără duplicate: aceeași notificare (același id) nu se adaugă de două ori.
@@ -72,4 +80,12 @@ export const useAppStore = create<AppState>()((set) => ({
   setAlarmLead: (alarmLead) => set({ alarmLead }),
   setProfile: (profile) => set({ profile }),
   setMapTarget: (mapTarget) => set({ mapTarget }),
+  setFestivalClock: (festivalClock) => set({ festivalClock }),
+  setClockRunning: (clockRunning) => set({ clockRunning }),
+  // La 24:00 ceasul reîncepe de la 14:00.
+  advanceClock: (delta) =>
+    set((s) => {
+      const next = s.festivalClock + delta
+      return { festivalClock: next >= FESTIVAL_END ? FESTIVAL_START : next }
+    }),
 }))

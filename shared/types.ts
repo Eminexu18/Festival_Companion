@@ -16,6 +16,7 @@ export interface Stage { id: StageId; name: string; zoneId: ZoneId }
 
 export interface Artist {
   id: string
+  popularity?: number // 1 (local) ... 5 (headliner); dacă lipsește, se calculează din id
   name: string
   genre: string   // rock | pop | electronic | hiphop | folk | jazz
   stageId: StageId
