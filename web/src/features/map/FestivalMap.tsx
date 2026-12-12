@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import './leafletGlobal'
+import 'leaflet-rotate'
 import './festivalMap.css'
 import type { CrowdState, FriendInfo, Point, Poi, PoiType, RoadEdge, Zone, ZoneId } from '@shared/types'
 import { findRoute } from '@shared/routing'
@@ -27,6 +29,20 @@ const DEFAULT_START: ZoneId = 'entrance'
 type Destination = { kind: 'zone'; zoneId: ZoneId } | { kind: 'poi'; poi: Poi }
 type PoiFilter = PoiType | 'all'
 type Seg = { points: Point[]; band: CrowdBand }
+
+// Metodele adăugate de leaflet-rotate (dacă pluginul nu se încarcă, rotația e pur și simplu ascunsă).
+interface RotatableMap {
+  setBearing?: (deg: number) => void
+  getBearing?: () => number
+}
+const asRotatable = (m: L.Map) => m as unknown as RotatableMap
+
+// Zoom-ul „pe locul meu”: aproximativ o zonă pe ecran (relativ la zoom-ul care încadrează toată harta).
+const focusZoom = (map: L.Map) => Math.min(map.getMaxZoom(), Math.max(map.getMinZoom() + 1.25, 0.5))
+
+// Ultima vedere a hărții (centru, zoom, unghi): se salvează la fiecare mișcare și rămâne cât timp
+// aplicația e deschisă. Când schimbi tabul și te întorci, harta revine exact unde era.
+let savedView: { center: L.LatLngTuple; zoom: number; bearing: number } | null = null
 
 const POI_STYLE: Record<PoiType, { emoji: string; color: string; label: string }> = {
   food: { emoji: '🍔', color: '#f97316', label: 'Food' },
@@ -122,6 +138,8 @@ export function FestivalMap({
   const friendsLayerRef = useRef<L.LayerGroup | null>(null)
   const userMarkerRef = useRef<L.Marker | null>(null)
   const doneLineRef = useRef<L.Polyline | null>(null)
+  const userPointRef = useRef<Point | null>(null)
+  const lastPointKeyRef = useRef('')
 
   const [selectedZone, setSelectedZone] = useState<ZoneId | null>(null)
   const [destination, setDestination] = useState<Destination | null>(null)
@@ -131,6 +149,8 @@ export function FestivalMap({
   const [progress, setProgress] = useState(0)
   const [arrived, setArrived] = useState<{ zoneId: ZoneId; point: Point } | null>(null)
   const [notice, setNotice] = useState('')
+  const [bearing, setBearingState] = useState(0)
+  const [canRotate, setCanRotate] = useState(false)
 
   const zoneById = useMemo(() => new Map(zones.map((z) => [z.id, z] as const)), [zones])
 
@@ -204,12 +224,26 @@ export function FestivalMap({
     onRequestHandled?.()
   }, [requestedDestination, goTo, onRequestHandled])
 
+  // Poziția mea curentă, ținută într-un ref ca să o poată citi crearea hărții.
+  useEffect(() => {
+    userPointRef.current = userPoint
+  }, [userPoint])
+
   // ---- Harta: o singură dată ----
   useEffect(() => {
     const el = divRef.current
     if (!el) return undefined
+    // leaflet-rotate nu curăță mereu containerul, iar React montează efectul de două ori în dev.
+    const stale = el as unknown as { _leaflet_id?: number }
+    if (stale._leaflet_id) {
+      delete stale._leaflet_id
+      el.replaceChildren()
+    }
+
     const map = L.map(el, {
       crs: L.CRS.Simple,
+      center: [MAP_H / 2, MAP_W / 2], // pluginul de rotație cere o vedere inițială
+      zoom: -1,
       zoomControl: false,
       attributionControl: false,
       maxBounds: BOUNDS,
@@ -217,11 +251,24 @@ export function FestivalMap({
       zoomSnap: 0.25,
       minZoom: -3,
       maxZoom: 2,
-    })
+      // opțiuni leaflet-rotate: rotație cu două degete pe telefon și Shift + tragere pe desktop
+      rotate: true,
+      touchRotate: true,
+      shiftKeyRotate: true,
+      rotateControl: false,
+      bearing: 0,
+    } as L.MapOptions)
     L.control.zoom({ position: 'bottomright' }).addTo(map)
     L.imageOverlay('/map.webp', BOUNDS, { interactive: false }).addTo(map)
-    map.fitBounds(BOUNDS)
-    map.setMinZoom(map.getZoom())
+
+    // Rotația: dacă pluginul s-a încărcat, urmărim unghiul ca să-l arătăm în buton.
+    const rot = asRotatable(map)
+    setCanRotate(typeof rot.setBearing === 'function')
+    const syncBearing = () => {
+      if (typeof rot.getBearing !== 'function') return
+      setBearingState(((Math.round(rot.getBearing()) % 360) + 360) % 360)
+    }
+    map.on('rotate', syncBearing)
 
     // Pane-uri proprii: ruta peste zone, utilizatorul peste tot
     const routePane = map.createPane('fc-route')
@@ -242,19 +289,68 @@ export function FestivalMap({
 
     map.on('click', () => setSelectedZone(null))
 
+    // Vederea inițială se stabilește abia când containerul are o dimensiune reală:
+    // vederea salvată (dacă există), altfel apropiat pe locația mea.
+    let initialized = false
+    const initView = () => {
+      if (initialized) return
+      const size = map.getSize()
+      if (size.x < 50 || size.y < 50) return
+      initialized = true
+      map.setMinZoom(map.getBoundsZoom(BOUNDS))
+      if (savedView) {
+        map.setView(savedView.center, Math.min(map.getMaxZoom(), Math.max(savedView.zoom, map.getMinZoom())), {
+          animate: false,
+        })
+        rot.setBearing?.(savedView.bearing)
+      } else if (userPointRef.current) {
+        map.setView(toLatLng(userPointRef.current), focusZoom(map), { animate: false })
+      } else {
+        map.fitBounds(BOUNDS)
+      }
+    }
+
+    // Vederea se salvează la fiecare mișcare, nu doar la plecare.
+    const saveView = () => {
+      if (!initialized) return
+      try {
+        const c = map.getCenter()
+        savedView = { center: [c.lat, c.lng], zoom: map.getZoom(), bearing: rot.getBearing?.() ?? 0 }
+      } catch {
+        /* harta nu avea încă o vedere; nu salvăm nimic */
+      }
+    }
+    map.on('moveend', saveView)
+    map.on('zoomend', saveView)
+    map.on('rotate', saveView)
+
     // Harta nu poate fi micșorată sub „toată imaginea”
     const ro = new ResizeObserver(() => {
       map.invalidateSize()
-      const fitZoom = map.getBoundsZoom(BOUNDS)
-      map.setMinZoom(fitZoom)
-      if (map.getZoom() < fitZoom) map.setZoom(fitZoom)
+      if (!initialized) {
+        initView()
+        return
+      }
+      const fit = map.getBoundsZoom(BOUNDS)
+      map.setMinZoom(fit)
+      if (map.getZoom() < fit) map.setZoom(fit)
     })
     ro.observe(el)
+    initView()
     mapRef.current = map
 
     return () => {
+      saveView()
       ro.disconnect()
-      map.remove()
+      map.off('moveend', saveView)
+      map.off('zoomend', saveView)
+      map.off('rotate', saveView)
+      try {
+        map.remove()
+      } catch {
+        /* pluginul de rotație poate arunca la demontare; ignorăm */
+      }
+      delete (el as unknown as { _leaflet_id?: number })._leaflet_id
       mapRef.current = null
       zonesLayerRef.current = null
       routeLayerRef.current = null
@@ -264,6 +360,23 @@ export function FestivalMap({
       doneLineRef.current = null
     }
   }, [])
+
+  // Când locația mea se schimbă (alegi zona, termini o navigare), harta se mută pe ea.
+  // Prima rulare e ignorată: vederea inițială o stabilește crearea hărții.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !userPoint) return
+    const key = `${userPoint.x},${userPoint.y}`
+    if (lastPointKeyRef.current === '') {
+      lastPointKeyRef.current = key
+      return
+    }
+    if (lastPointKeyRef.current === key) return
+    lastPointKeyRef.current = key
+    if (navPoints || destKey) return
+    map.setView(toLatLng(userPoint), Math.max(map.getZoom(), focusZoom(map)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userPoint])
 
   // ---- Zone + heatmap ----
   useEffect(() => {
@@ -459,9 +572,28 @@ export function FestivalMap({
     stopNav()
     setDestination(null)
   }
+
+  // Revine la locația mea, cu zoom apropiat (păstrează rotația).
   const recenter = () => {
     const map = mapRef.current
-    if (map && userPoint) map.setView(toLatLng(userPoint), Math.max(map.getZoom(), 0))
+    if (!map || !userPoint) return
+    map.setView(toLatLng(userPoint), Math.max(map.getZoom(), focusZoom(map)))
+  }
+  const showAll = () => {
+    const map = mapRef.current
+    if (!map) return
+    asRotatable(map).setBearing?.(0)
+    map.fitBounds(BOUNDS)
+  }
+  const rotateBy = (delta: number) => {
+    const map = mapRef.current
+    if (!map) return
+    const r = asRotatable(map)
+    if (typeof r.setBearing === 'function' && typeof r.getBearing === 'function') r.setBearing(r.getBearing() + delta)
+  }
+  const resetNorth = () => {
+    const map = mapRef.current
+    if (map) asRotatable(map).setBearing?.(0)
   }
 
   // ---- Date pentru carduri ----
@@ -474,6 +606,8 @@ export function FestivalMap({
   const counts = (f: PoiFilter) => (f === 'all' ? pois.length : pois.filter((p) => p.type === f).length)
 
   const btn = 'rounded-full px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40'
+  const round =
+    'flex h-10 w-10 items-center justify-center rounded-full border border-slate-600 bg-slate-900/90 text-lg text-white shadow-md hover:bg-slate-800'
 
   return (
     <div className={`relative overflow-hidden rounded-xl border border-slate-700 bg-slate-900 ${className}`}>
@@ -527,6 +661,48 @@ export function FestivalMap({
               </span>
             ))}
           </div>
+        )}
+      </div>
+
+      {/* Controale de vedere: recentrare, toată harta, rotație */}
+      <div className="absolute right-2 top-24 z-[1000] flex flex-col gap-2">
+        <button type="button" aria-label="Locația mea" title="Locația mea" onClick={recenter} className={round}>
+          🎯
+        </button>
+        <button type="button" aria-label="Toată harta" title="Toată harta" onClick={showAll} className={round}>
+          ⤢
+        </button>
+        {canRotate && (
+          <>
+            <button
+              type="button"
+              aria-label="Rotește la stânga"
+              title="Rotește la stânga"
+              onClick={() => rotateBy(-30)}
+              className={round}
+            >
+              ↺
+            </button>
+            <button
+              type="button"
+              aria-label="Rotește la dreapta"
+              title="Rotește la dreapta"
+              onClick={() => rotateBy(30)}
+              className={round}
+            >
+              ↻
+            </button>
+            <button
+              type="button"
+              aria-label="Nordul în sus"
+              title="Nordul în sus"
+              onClick={resetNorth}
+              className={`${round} flex-col text-[10px] leading-none`}
+            >
+              <span className="text-base">🧭</span>
+              <span>{bearing}°</span>
+            </button>
+          </>
         )}
       </div>
 
