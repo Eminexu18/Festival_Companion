@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import AlarmsHost from './AlarmsHost'
 import DemoButton from './DemoButton'
 import Toasts from './Toasts'
 import { zones } from './zones'
@@ -8,6 +9,7 @@ const tabs = [
   { to: '/', label: 'Hartă', end: true },
   { to: '/program', label: 'Program', end: false },
   { to: '/provocari', label: 'Provocări', end: false },
+  { to: '/prieteni', label: 'Prieteni', end: false },
   { to: '/profil', label: 'Profil', end: false },
 ]
 
@@ -20,6 +22,7 @@ export default function Layout() {
       <DemoButton />
       <main className="relative z-0 flex-1 pb-16">
         <Outlet />
+        <AlarmsHost />
       </main>
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-800 bg-slate-900">
         {tabs.map((t) => (

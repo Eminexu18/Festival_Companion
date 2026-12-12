@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import type { AppNotification, CrowdState, Player, ZoneId } from '@shared/types'
+import type { CrowdState, Player, ZoneId } from '@shared/types'
+import type { FestivalNotification } from '../features/notifications'
 
 export const initialPlayer: Player = {
   id: 'me',
@@ -10,23 +11,29 @@ export const initialPlayer: Player = {
   genres: [],
 }
 
+export type ProgramTab = 'recomandari' | 'program' | 'alarme'
+
 interface AppState {
   crowd: CrowdState
   player: Player
-  notifications: AppNotification[]
+  notifications: FestivalNotification[]
   simPaused: boolean
   routeFrom: ZoneId
   routeTo: ZoneId
   connected: boolean
   myZone: ZoneId | null
+  programTab: ProgramTab
+  alarmLead: number
   setCrowd: (crowd: CrowdState) => void
   setPlayer: (player: Player) => void
-  pushNotification: (n: AppNotification) => void
+  pushNotification: (n: FestivalNotification) => void
   dismissNotification: (id: string) => void
   setSimPaused: (paused: boolean) => void
   setRoute: (from: ZoneId, to: ZoneId) => void
   setConnected: (connected: boolean) => void
   setMyZone: (zone: ZoneId | null) => void
+  setProgramTab: (tab: ProgramTab) => void
+  setAlarmLead: (minutes: number) => void
 }
 
 export const useAppStore = create<AppState>()((set) => ({
@@ -38,13 +45,19 @@ export const useAppStore = create<AppState>()((set) => ({
   routeTo: 'dealul-ecoului',
   connected: false,
   myZone: null,
+  programTab: 'recomandari',
+  alarmLead: 15,
   setCrowd: (crowd) => set({ crowd }),
   setPlayer: (player) => set({ player }),
-  pushNotification: (n) => set((s) => ({ notifications: [...s.notifications, n] })),
+  // Fără duplicate: aceeași notificare (același id) nu se adaugă de două ori.
+  pushNotification: (n) =>
+    set((s) => (s.notifications.some((x) => x.id === n.id) ? s : { notifications: [...s.notifications, n] })),
   dismissNotification: (id) =>
     set((s) => ({ notifications: s.notifications.filter((n) => n.id !== id) })),
   setSimPaused: (simPaused) => set({ simPaused }),
   setRoute: (routeFrom, routeTo) => set({ routeFrom, routeTo }),
   setConnected: (connected) => set({ connected }),
   setMyZone: (myZone) => set({ myZone }),
+  setProgramTab: (programTab) => set({ programTab }),
+  setAlarmLead: (alarmLead) => set({ alarmLead }),
 }))
