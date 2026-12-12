@@ -1,4 +1,4 @@
-import type { CrowdState, Presence, Zone, ZoneId } from './types'
+import type { CrowdState, Presence, RoadEdge, Zone, ZoneId } from './types'
 
 export const PRESENCE_TTL_MS = 60_000 // o raportare e valabilă 60 de secunde
 export const DEFAULT_CAPACITY = 20    // persoane pe zonă la care o considerăm plină
@@ -41,4 +41,27 @@ export function aggregateCrowd(
   })
 
   return { levels, blocked: previous.blocked, counts }
+}
+// ---------- Starea drumurilor, pentru colorarea hărții ----------
+export type CrowdBand = 'free' | 'busy' | 'full' | 'blocked'
+
+export const BAND_COLOR: Record<CrowdBand, string> = {
+  free: '#22c55e',
+  busy: '#f59e0b',
+  full: '#ef4444',
+  blocked: '#6b7280',
+}
+
+export function crowdBand(level: number, blocked: boolean): CrowdBand {
+  if (blocked) return 'blocked'
+  if (level < 0.4) return 'free'
+  if (level < 0.7) return 'busy'
+  return 'full'
+}
+
+// Un drum este la fel de aglomerat ca cea mai aglomerată dintre zonele pe care le leagă.
+export function roadBand(road: RoadEdge, crowd: CrowdState): CrowdBand {
+  const blocked = crowd.blocked.includes(road.from) || crowd.blocked.includes(road.to)
+  const level = Math.max(crowd.levels[road.from] ?? 0, crowd.levels[road.to] ?? 0)
+  return crowdBand(level, blocked)
 }
