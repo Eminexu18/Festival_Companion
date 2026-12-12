@@ -1,0 +1,51 @@
+
+[
+  {
+    "id": "drink",
+    "name": "Băutură răcoritoare",
+    "description": "O băutură răcoritoare gratuită.",
+    "cost": 30
+  },
+  {
+    "id": "food",
+    "name": "Reducere la mâncare",
+    "description": "Voucher de reducere de 10% la mâncare.",
+    "cost": 50
+  },
+  {
+    "id": "charging",
+    "name": "Încărcare telefon",
+    "description": "Acces la stația de încărcare timp de 30 de minute.",
+    "cost": 40
+  },
+  {
+    "id": "photobooth",
+    "name": "Festival Photo",
+    "description": "O fotografie la cabina foto a festivalului.",
+    "cost": 60
+  },
+  {
+    "id": "bracelet",
+    "name": "Brățară de festival",
+    "description": "O brățară personalizată de colecție.",
+    "cost": 80
+  },
+  {
+    "id": "raffle",
+    "name": "Bilet la tombolă",
+    "description": "O participare la tombola festivalului.",
+    "cost": 20
+  },
+  {
+    "id": "tshirt",
+    "name": "Tricou de festival",
+    "description": "Un tricou din colecția festivalului.",
+    "cost": 150
+  },
+  {
+    "id": "fastpass",
+    "name": "Festival Fast Pass",
+    "description": "Acces prioritar la o intrare dedicată.",
+    "cost": 200
+  }
+]
