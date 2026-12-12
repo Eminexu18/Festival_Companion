@@ -41,7 +41,7 @@ export default function Layout() {
             to={t.to}
             end={t.end}
             className={({ isActive }) =>
-              `flex-1 py-3 text-center text-sm ${
+              `flex-1 py-3 text-center text-xs sm:text-sm ${
                 isActive ? 'font-semibold text-emerald-400' : 'text-slate-400'
               }`
             }
