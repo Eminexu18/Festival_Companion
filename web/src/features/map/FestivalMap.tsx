@@ -1,90 +1,582 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import type { Zone, ZoneId, CrowdState, Route, Point } from '@shared/types'
+import './festivalMap.css'
+import type { CrowdState, FriendInfo, Point, Poi, PoiType, RoadEdge, Zone, ZoneId } from '@shared/types'
+import { findRoute } from '@shared/routing'
+import {
+  MAP_H,
+  MAP_W,
+  TONE_STYLE,
+  crowdTone,
+  displayName,
+  pointAtDistance,
+  polylineLength,
+  routeToPoints,
+  sliceToDistance,
+  toLatLng,
+  walkingEstimate,
+} from './mapGeometry'
 
-const W = 1000
-const H = 600
+const BOUNDS: L.LatLngBoundsExpression = [[0, 0], [MAP_H, MAP_W]]
+const NAV_SPEED = 70 // unități de plan / secundă în animația de navigare
+const DEFAULT_START: ZoneId = 'entrance'
 
-// Planul: y crește în jos. Leaflet (CRS.Simple): lat crește în sus
-const toLatLng = (p: Point): L.LatLngTuple => [H - p.y, p.x]
+type Destination = { kind: 'zone'; zoneId: ZoneId } | { kind: 'poi'; poi: Poi }
+type PoiFilter = PoiType | 'all'
 
-// Culoare după aglomerație (0 = gol, 1 = plin)
-function zoneColor(level: number, blocked: boolean): string {
-  if (blocked) return '#6b7280'
-  if (level < 0.4) return '#22c55e'
-  if (level < 0.7) return '#f59e0b'
-  return '#ef4444'
+const POI_STYLE: Record<PoiType, { emoji: string; color: string; label: string }> = {
+  food: { emoji: '🍔', color: '#f97316', label: 'Food' },
+  shop: { emoji: '🛍️', color: '#8b5cf6', label: 'Shop' },
+  toilet: { emoji: '🚻', color: '#0ea5e9', label: 'Toalete' },
+  medical: { emoji: '➕', color: '#ef4444', label: 'Medical' },
+  info: { emoji: 'ℹ️', color: '#3b82f6', label: 'Info' },
+  charging: { emoji: '🔋', color: '#16a34a', label: 'Charging' },
+}
+const FILTERS: PoiFilter[] = ['all', 'food', 'shop', 'toilet', 'medical', 'info', 'charging']
+
+const USER_ICON = L.divIcon({
+  className: '',
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+  html: '<div class="fc-user"><span class="fc-user-halo"></span><span class="fc-user-dot"></span></div>',
+})
+const DEST_ICON = L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 30], html: '<div class="fc-dest"></div>' })
+
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c)
+
+// Hașura pentru zonele blocate: un <pattern> SVG în renderer-ul Leaflet
+function ensureHatchPattern(map: L.Map) {
+  const svg = map.getPanes().overlayPane.querySelector('svg')
+  if (!svg || svg.querySelector('#fc-hatch')) return
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs')
+  defs.innerHTML =
+    '<pattern id="fc-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+    '<rect width="10" height="10" fill="#374151"/><line x1="0" y1="0" x2="0" y2="10" stroke="#9ca3af" stroke-width="4"/></pattern>'
+  svg.insertBefore(defs, svg.firstChild)
 }
 
-interface Props {
+export interface FestivalMapProps {
   zones: Zone[]
+  roads: RoadEdge[]
+  pois: Poi[]
   crowd: CrowdState
-  route?: Route | null
-  onZoneClick?: (id: ZoneId) => void
+  userZone: ZoneId | null // locația curentă („Sunt aici”); null -> intrarea
+  friends?: FriendInfo[]
+  onArrive?: (zoneId: ZoneId) => void // la finalul navigării
+  onToggleBlock?: (zoneId: ZoneId) => void // opțional: buton de test în card
+  className?: string // înălțimea hărții (ex: "h-[70vh]")
 }
 
-export function FestivalMap({ zones, crowd, route, onZoneClick }: Props) {
+export function FestivalMap({
+  zones,
+  roads,
+  pois,
+  crowd,
+  userZone,
+  friends = [],
+  onArrive,
+  onToggleBlock,
+  className = 'h-[70vh] min-h-[420px]',
+}: FestivalMapProps) {
   const divRef = useRef<HTMLDivElement>(null)
-  const layerRef = useRef<L.LayerGroup | null>(null)
-  // Callback-ul ținut în ref, ca să nu redesenăm harta la fiecare render
-  const clickRef = useRef(onZoneClick)
+  const mapRef = useRef<L.Map | null>(null)
+  const zonesLayerRef = useRef<L.LayerGroup | null>(null)
+  const poisLayerRef = useRef<L.LayerGroup | null>(null)
+  const routeLayerRef = useRef<L.LayerGroup | null>(null)
+  const friendsLayerRef = useRef<L.LayerGroup | null>(null)
+  const userMarkerRef = useRef<L.Marker | null>(null)
+  const doneLineRef = useRef<L.Polyline | null>(null)
 
-  useEffect(() => {
-    clickRef.current = onZoneClick
-  }, [onZoneClick])
+  const [selectedZone, setSelectedZone] = useState<ZoneId | null>(null)
+  const [destination, setDestination] = useState<Destination | null>(null)
+  const [filter, setFilter] = useState<PoiFilter>('all')
+  const [navPoints, setNavPoints] = useState<Point[] | null>(null)
+  const [progress, setProgress] = useState(0)
+  const [arrived, setArrived] = useState<{ zoneId: ZoneId; point: Point } | null>(null)
+  const [notice, setNotice] = useState('')
 
-  // Creăm harta o singură dată
+  const zoneById = useMemo(() => new Map(zones.map((z) => [z.id, z] as const)), [zones])
+
+  // De unde pornește utilizatorul
+  const startZone: ZoneId | null =
+    userZone && zoneById.has(userZone) ? userZone : zoneById.has(DEFAULT_START) ? DEFAULT_START : (zones[0]?.id ?? null)
+
+  const userPoint = useMemo<Point | null>(() => {
+    if (!startZone) return null
+    if (arrived && arrived.zoneId === startZone) return arrived.point
+    return zoneById.get(startZone)?.center ?? null
+  }, [startZone, arrived, zoneById])
+
+  const destZoneId = destination ? (destination.kind === 'zone' ? destination.zoneId : destination.poi.zoneId) : null
+  const destLabel = destination
+    ? destination.kind === 'poi'
+      ? destination.poi.name
+      : displayName(zoneById.get(destination.zoneId)?.name ?? destination.zoneId)
+    : ''
+  const destKey = destination ? (destination.kind === 'zone' ? `z:${destination.zoneId}` : `p:${destination.poi.id}`) : ''
+
+  // Dijkstra (A): penalizează aglomerația, evită zonele blocate, folosește lungimea aleilor
+  const route = useMemo(
+    () => (startZone && destZoneId ? findRoute(startZone, destZoneId, zones, crowd, roads) : null),
+    [startZone, destZoneId, zones, crowd, roads],
+  )
+
+  // Polilinia continuă pe alei (+ segment final până la POI)
+  const routePoints = useMemo<Point[]>(() => {
+    if (!route || !destination) return []
+    const pts = routeToPoints(route.path, roads, zones)
+    const first = pts[0]
+    if (userPoint && first && (first.x !== userPoint.x || first.y !== userPoint.y)) pts.unshift(userPoint)
+    if (destination.kind === 'poi') pts.push(destination.poi.position)
+    return pts
+  }, [route, destination, roads, zones, userPoint])
+
+  const displayPoints = navPoints ?? routePoints
+  const estimate = walkingEstimate(polylineLength(displayPoints))
+
+  const goTo = useCallback((d: Destination) => {
+    setNavPoints(null)
+    setProgress(0)
+    setDestination(d)
+    setSelectedZone(null)
+  }, [])
+
+  // ---- Harta: o singură dată ----
   useEffect(() => {
-    if (!divRef.current) return
-    const bounds: L.LatLngBoundsExpression = [[0, 0], [H, W]]
-    const map = L.map(divRef.current, {
+    const el = divRef.current
+    if (!el) return undefined
+    const map = L.map(el, {
       crs: L.CRS.Simple,
-      minZoom: -2,
-      maxZoom: 2,
-      maxBounds: bounds,
+      zoomControl: false,
       attributionControl: false,
+      maxBounds: BOUNDS,
+      maxBoundsViscosity: 1,
+      zoomSnap: 0.25,
+      minZoom: -3,
+      maxZoom: 2,
     })
-    // Fundalul planului (SVG vectorial)
-    L.rectangle(bounds, { color: '#94a3b8', weight: 2, fillColor: '#f1f5f9', fillOpacity: 1, interactive: false }).addTo(map)
-    map.fitBounds(bounds)
-    layerRef.current = L.layerGroup().addTo(map)
+    L.control.zoom({ position: 'bottomright' }).addTo(map)
+    L.imageOverlay('/map.webp', BOUNDS, { interactive: false }).addTo(map)
+    map.fitBounds(BOUNDS)
+    map.setMinZoom(map.getZoom())
+
+    // Pane-uri proprii: ruta peste zone, utilizatorul peste tot
+    const routePane = map.createPane('fc-route')
+    routePane.style.zIndex = '450'
+    const userPane = map.createPane('fc-user')
+    userPane.style.zIndex = '650'
+
+    zonesLayerRef.current = L.layerGroup().addTo(map)
+    routeLayerRef.current = L.layerGroup().addTo(map)
+    poisLayerRef.current = L.layerGroup().addTo(map)
+    friendsLayerRef.current = L.layerGroup().addTo(map)
+    userMarkerRef.current = L.marker([MAP_H / 2, MAP_W / 2], {
+      icon: USER_ICON,
+      pane: 'fc-user',
+      interactive: false,
+      keyboard: false,
+    }).addTo(map)
+
+    map.on('click', () => setSelectedZone(null))
+
+    // Harta nu poate fi micșorată sub „toată imaginea”
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize()
+      const fitZoom = map.getBoundsZoom(BOUNDS)
+      map.setMinZoom(fitZoom)
+      if (map.getZoom() < fitZoom) map.setZoom(fitZoom)
+    })
+    ro.observe(el)
+    mapRef.current = map
+
     return () => {
+      ro.disconnect()
       map.remove()
-      layerRef.current = null
+      mapRef.current = null
+      zonesLayerRef.current = null
+      routeLayerRef.current = null
+      poisLayerRef.current = null
+      friendsLayerRef.current = null
+      userMarkerRef.current = null
+      doneLineRef.current = null
     }
   }, [])
 
-  // Redesenăm zonele și ruta când se schimbă datele
+  // ---- Zone + heatmap ----
   useEffect(() => {
-    const layer = layerRef.current
-    if (!layer) return
+    const map = mapRef.current
+    const layer = zonesLayerRef.current
+    if (!map || !layer) return
     layer.clearLayers()
 
-    const centers = new Map<ZoneId, Point>()
     zones.forEach((z) => {
-      centers.set(z.id, z.center)
+      const tone = crowdTone(z.id, crowd)
+      const { color } = TONE_STYLE[tone]
+      const blocked = tone === 'blocked'
       const level = crowd.levels[z.id] ?? 0
-      const blocked = crowd.blocked.includes(z.id)
-      const color = zoneColor(level, blocked)
-      L.polygon(z.polygon.map(toLatLng), { color, fillColor: color, fillOpacity: 0.45, weight: 2 })
-        .bindTooltip(`${z.name} · ${Math.round(level * 100)}%${blocked ? ' · blocată' : ''}`)
-        .on('click', () => clickRef.current?.(z.id))
+      const baseOpacity = blocked ? 0.6 : 0.3
+      const selected = z.id === selectedZone
+
+      const poly = L.polygon(z.polygon.map(toLatLng), {
+        color: selected ? '#ffffff' : color,
+        weight: selected ? 4 : 2,
+        opacity: 0.95,
+        fillColor: blocked ? 'url(#fc-hatch)' : color,
+        fillOpacity: baseOpacity,
+        dashArray: blocked ? '6 6' : undefined,
+        bubblingMouseEvents: false,
+      })
+      poly
+        .on('click', () => setSelectedZone(z.id))
+        .on('mouseover', () => poly.setStyle({ fillOpacity: baseOpacity + 0.15 }))
+        .on('mouseout', () => poly.setStyle({ fillOpacity: baseOpacity }))
+        .addTo(layer)
+
+      const value = blocked ? 'blocat' : `${Math.round(level * 100)}%`
+      L.marker(toLatLng(z.center), {
+        icon: L.divIcon({
+          className: 'fc-zone-label',
+          iconSize: [0, 0],
+          html: `<div><span class="fc-dot" style="background:${color}"></span>${escapeHtml(displayName(z.name))} · ${value}</div>`,
+        }),
+        interactive: false,
+        keyboard: false,
+      }).addTo(layer)
+    })
+    ensureHatchPattern(map)
+  }, [zones, crowd, selectedZone])
+
+  // ---- POI-uri (filtrate) ----
+  useEffect(() => {
+    const layer = poisLayerRef.current
+    if (!layer) return
+    layer.clearLayers()
+    pois
+      .filter((p) => filter === 'all' || p.type === filter)
+      .forEach((p) => {
+        const s = POI_STYLE[p.type] ?? POI_STYLE.info
+        L.marker(toLatLng(p.position), {
+          icon: L.divIcon({
+            className: '',
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+            html: `<div class="fc-poi" style="background:${s.color}">${s.emoji}</div>`,
+          }),
+          bubblingMouseEvents: false,
+        })
+          .bindTooltip(`${escapeHtml(p.name)} · ${s.label}`, { direction: 'top', offset: [0, -14] })
+          .on('click', () => goTo({ kind: 'poi', poi: p }))
+          .addTo(layer)
+      })
+  }, [pois, filter, goTo])
+
+  // ---- Prieteni (doar cei care își arată locația) ----
+  useEffect(() => {
+    const layer = friendsLayerRef.current
+    if (!layer) return
+    layer.clearLayers()
+    friends.forEach((f, i) => {
+      const zone = f.online && f.zoneId ? zoneById.get(f.zoneId) : undefined
+      if (!zone) return
+      const p: Point = { x: zone.center.x + ((i % 3) - 1) * 18, y: zone.center.y + 22 }
+      L.marker(toLatLng(p), {
+        icon: L.divIcon({
+          className: '',
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+          html: `<div class="fc-friend">${escapeHtml(f.name.charAt(0).toUpperCase())}</div>`,
+        }),
+        keyboard: false,
+      })
+        .bindTooltip(`${escapeHtml(f.name)} · ${escapeHtml(displayName(zone.name))}`, { direction: 'top' })
         .addTo(layer)
     })
+  }, [friends, zoneById])
 
-    if (route && route.path.length > 1) {
-      const pts = route.path
-        .map((id) => centers.get(id))
-        .filter((p): p is Point => p !== undefined)
-        .map(toLatLng)
-      if (pts.length > 1) {
-        L.polyline(pts, { color: '#2563eb', weight: 5, dashArray: '10 6' }).addTo(layer)
-        L.circleMarker(pts[0], { radius: 7, color: '#2563eb', fillOpacity: 1 }).addTo(layer)
-        L.circleMarker(pts[pts.length - 1], { radius: 7, color: '#1e3a8a', fillOpacity: 1 }).addTo(layer)
-      }
+  // ---- Ruta (contur + linie albastră + flux animat) ----
+  useEffect(() => {
+    const layer = routeLayerRef.current
+    if (!layer) return
+    layer.clearLayers()
+    doneLineRef.current = null
+    if (displayPoints.length < 2) return
+
+    const latlngs = displayPoints.map(toLatLng)
+    const base = { pane: 'fc-route', interactive: false, lineCap: 'round', lineJoin: 'round' } as const
+    L.polyline(latlngs, { ...base, color: '#1a56db', weight: 11, opacity: 0.95 }).addTo(layer)
+    L.polyline(latlngs, { ...base, color: '#4285f4', weight: 7, opacity: 1 }).addTo(layer)
+    L.polyline(latlngs, { ...base, color: '#ffffff', weight: 3, opacity: 0.8, className: 'fc-route-flow' }).addTo(layer)
+    doneLineRef.current = L.polyline([], { ...base, color: '#94a3b8', weight: 7, opacity: 1 }).addTo(layer)
+    L.marker(latlngs[latlngs.length - 1], { icon: DEST_ICON, interactive: false, keyboard: false }).addTo(layer)
+  }, [displayPoints])
+
+  // Încadrează ruta când se alege o destinație nouă
+  const routePointsRef = useRef(routePoints)
+  useEffect(() => {
+    routePointsRef.current = routePoints
+  }, [routePoints])
+  useEffect(() => {
+    const map = mapRef.current
+    const pts = routePointsRef.current
+    if (!map || !destKey || pts.length < 2) return
+    map.fitBounds(L.latLngBounds(pts.map(toLatLng)), { padding: [70, 70], maxZoom: 1 })
+  }, [destKey])
+
+  // Poziția utilizatorului (când nu navighează)
+  useEffect(() => {
+    const m = userMarkerRef.current
+    if (!m || navPoints || !userPoint) return
+    m.setLatLng(toLatLng(userPoint))
+  }, [userPoint, navPoints])
+
+  // Ce se întâmplă la sosire (ref actualizat la fiecare render)
+  const finishRef = useRef<() => void>(() => {})
+  useEffect(() => {
+    finishRef.current = () => {
+      const end = navPoints ? navPoints[navPoints.length - 1] : undefined
+      if (destZoneId && end) setArrived({ zoneId: destZoneId, point: end })
+      setNotice(`Ai ajuns: ${destLabel} 🎉`)
+      setNavPoints(null)
+      setProgress(0)
+      setDestination(null)
+      if (destZoneId) onArrive?.(destZoneId)
     }
-  }, [zones, crowd, route])
+  })
 
-  return <div ref={divRef} className="h-120 w-full rounded-lg border" />
+  // ---- Navigație animată (requestAnimationFrame) ----
+  useEffect(() => {
+    if (!navPoints || navPoints.length < 2) return undefined
+    const total = polylineLength(navPoints)
+    const duration = Math.max(4000, (total / NAV_SPEED) * 1000)
+    const t0 = performance.now()
+    let raf = 0
+
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / duration)
+      const d = total * p
+      const pos = toLatLng(pointAtDistance(navPoints, d))
+      userMarkerRef.current?.setLatLng(pos)
+      doneLineRef.current?.setLatLngs(sliceToDistance(navPoints, d).map(toLatLng))
+      mapRef.current?.panInside(pos, { padding: [80, 80], animate: false })
+      setProgress(p)
+      if (p < 1) raf = requestAnimationFrame(tick)
+      else finishRef.current()
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [navPoints])
+
+  // Mesajul „Ai ajuns” dispare singur
+  useEffect(() => {
+    if (!notice) return undefined
+    const t = window.setTimeout(() => setNotice(''), 4000)
+    return () => window.clearTimeout(t)
+  }, [notice])
+
+  const startNav = () => {
+    if (routePoints.length < 2) return
+    setSelectedZone(null)
+    setProgress(0)
+    setNavPoints(routePoints)
+  }
+  const stopNav = () => {
+    setNavPoints(null)
+    setProgress(0)
+    doneLineRef.current?.setLatLngs([])
+  }
+  const cancelRoute = () => {
+    stopNav()
+    setDestination(null)
+  }
+  const recenter = () => {
+    const map = mapRef.current
+    if (map && userPoint) map.setView(toLatLng(userPoint), Math.max(map.getZoom(), 0))
+  }
+
+  // ---- Date pentru carduri ----
+  const sel = selectedZone ? (zoneById.get(selectedZone) ?? null) : null
+  const selTone = sel ? crowdTone(sel.id, crowd) : 'free'
+  const selPois = sel ? pois.filter((p) => p.zoneId === sel.id) : []
+  const selCount = sel ? crowd.counts?.[sel.id] : undefined
+  const crowdedOnRoute = route ? route.path.slice(1).some((id) => crowdTone(id, crowd) === 'high') : false
+  const remainingMin = Math.max(1, Math.ceil(estimate.minutes * (1 - progress)))
+  const counts = (f: PoiFilter) => (f === 'all' ? pois.length : pois.filter((p) => p.type === f).length)
+
+  const btn = 'rounded-full px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40'
+
+  return (
+    <div className={`relative overflow-hidden rounded-xl border border-slate-700 bg-slate-900 ${className}`}>
+      <div ref={divRef} className="fc-map absolute inset-0 z-0" />
+
+      {/* Filtre POI */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex flex-col items-start gap-2 p-2">
+        <div className="pointer-events-auto flex max-w-full gap-2 overflow-x-auto pb-1">
+          {FILTERS.map((f) => {
+            const active = filter === f
+            const label = f === 'all' ? 'Toate' : `${POI_STYLE[f].emoji} ${POI_STYLE[f].label}`
+            return (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(f)}
+                className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium shadow-md transition ${
+                  active
+                    ? 'border-blue-500 bg-blue-600 text-white'
+                    : 'border-slate-600 bg-slate-900/90 text-slate-100 hover:bg-slate-800'
+                }`}
+              >
+                {label} <span className="opacity-70">{counts(f)}</span>
+              </button>
+            )
+          })}
+        </div>
+        {startZone && (
+          <button
+            type="button"
+            onClick={recenter}
+            className="pointer-events-auto rounded-full border border-slate-600 bg-slate-900/90 px-3 py-1 text-xs text-slate-200 shadow-md hover:bg-slate-800"
+          >
+            📍 Tu: {displayName(zoneById.get(startZone)?.name ?? startZone)}
+            {!userZone && <span className="text-slate-400"> (alege „Sunt aici”)</span>}
+          </button>
+        )}
+      </div>
+
+      {/* Bottom-sheet */}
+      <div className="absolute bottom-3 left-3 right-14 z-[1000] sm:right-auto sm:w-96">
+        {sel ? (
+          <div className="rounded-2xl border border-slate-700 bg-slate-900/95 p-4 text-slate-100 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-bold">{displayName(sel.name)}</h3>
+                <div className="mt-1 flex items-center gap-2 text-sm">
+                  <span
+                    className="rounded-full px-2 py-0.5 text-xs font-semibold text-white"
+                    style={{ background: TONE_STYLE[selTone].color }}
+                  >
+                    {TONE_STYLE[selTone].label}
+                  </span>
+                  {selTone !== 'blocked' && (
+                    <span className="text-slate-300">{Math.round((crowd.levels[sel.id] ?? 0) * 100)}% aglomerație</span>
+                  )}
+                  {selCount !== undefined && <span className="text-slate-400">· {selCount} pers.</span>}
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Închide"
+                onClick={() => setSelectedZone(null)}
+                className="rounded-full px-2 text-xl leading-none text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                ×
+              </button>
+            </div>
+
+            {selPois.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {selPois.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => goTo({ kind: 'poi', poi: p })}
+                    className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
+                  >
+                    {POI_STYLE[p.type]?.emoji} {p.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={selTone === 'blocked' || sel.id === startZone}
+                onClick={() => goTo({ kind: 'zone', zoneId: sel.id })}
+                className={`${btn} bg-blue-600 text-white hover:bg-blue-500`}
+              >
+                {sel.id === startZone ? 'Ești aici' : selTone === 'blocked' ? 'Zonă blocată' : '➜ Navighează aici'}
+              </button>
+              {onToggleBlock && (
+                <button
+                  type="button"
+                  onClick={() => onToggleBlock(sel.id)}
+                  className={`${btn} border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700`}
+                >
+                  {selTone === 'blocked' ? 'Deblochează (test)' : 'Blochează (test)'}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : destination ? (
+          <div className="rounded-2xl border border-slate-700 bg-slate-900/95 p-4 text-slate-100 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs uppercase tracking-wide text-slate-400">Spre</p>
+                <h3 className="truncate text-lg font-bold">
+                  {destination.kind === 'poi' ? `${POI_STYLE[destination.poi.type]?.emoji ?? ''} ` : ''}
+                  {destLabel}
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Anulează ruta"
+                onClick={cancelRoute}
+                className="rounded-full px-2 text-xl leading-none text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                ×
+              </button>
+            </div>
+
+            {!route ? (
+              <p className="mt-2 text-sm text-red-300">Nu există rută: destinația e blocată sau inaccesibilă.</p>
+            ) : displayPoints.length < 2 ? (
+              <p className="mt-2 text-sm text-green-300">Ești deja aici. 🎉</p>
+            ) : (
+              <>
+                <div className="mt-2 flex items-baseline gap-2">
+                  <span className="text-2xl font-bold text-green-400">
+                    ~{navPoints ? remainingMin : estimate.minutes} min
+                  </span>
+                  <span className="text-sm text-slate-300">
+                    de mers · {navPoints ? Math.round(estimate.meters * (1 - progress)) : estimate.meters} m
+                  </span>
+                </div>
+                <p className="mt-1 truncate text-xs text-slate-400">
+                  {route.path.map((id) => displayName(zoneById.get(id)?.name ?? id)).join(' → ')}
+                </p>
+                {crowdedOnRoute && (
+                  <p className="mt-1 text-xs text-amber-300">⚠ Traseul trece printr-o zonă aglomerată.</p>
+                )}
+
+                {navPoints && (
+                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-700">
+                    <div className="h-2 rounded-full bg-blue-500" style={{ width: `${Math.round(progress * 100)}%` }} />
+                  </div>
+                )}
+
+                <div className="mt-3 flex gap-2">
+                  {navPoints ? (
+                    <button type="button" onClick={stopNav} className={`${btn} bg-red-600 text-white hover:bg-red-500`}>
+                      ■ Oprește
+                    </button>
+                  ) : (
+                    <button type="button" onClick={startNav} className={`${btn} bg-blue-600 text-white hover:bg-blue-500`}>
+                      ▶ Pornește navigarea
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        ) : notice ? (
+          <div className="inline-block rounded-full bg-green-600 px-4 py-2 text-sm font-semibold text-white shadow-2xl">
+            {notice}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
 }

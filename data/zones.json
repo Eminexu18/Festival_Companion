@@ -1,44 +1,244 @@
 [
   {
-    "id": "poiana-aurora",
-    "name": "Poiana Aurora",
-    "neighbors": ["aleea-gusturilor", "poarta"],
-    "center": { "x": 170, "y": 155 },
-    "polygon": [{ "x": 20, "y": 20 }, { "x": 320, "y": 20 }, { "x": 320, "y": 290 }, { "x": 20, "y": 290 }]
+    "id": "main-stage",
+    "name": "Main Stage",
+    "neighbors": [
+      "food-court",
+      "entrance",
+      "electro-arena"
+    ],
+    "center": {
+      "x": 177,
+      "y": 174
+    },
+    "polygon": [
+      {
+        "x": 88,
+        "y": 148
+      },
+      {
+        "x": 199,
+        "y": 299
+      },
+      {
+        "x": 320,
+        "y": 203
+      },
+      {
+        "x": 192,
+        "y": 71
+      },
+      {
+        "x": 86,
+        "y": 147
+      }
+    ]
   },
   {
-    "id": "aleea-gusturilor",
-    "name": "Aleea Gusturilor",
-    "neighbors": ["poiana-aurora", "dealul-ecoului", "malul-lacului"],
-    "center": { "x": 500, "y": 155 },
-    "polygon": [{ "x": 350, "y": 20 }, { "x": 650, "y": 20 }, { "x": 650, "y": 290 }, { "x": 350, "y": 290 }]
+    "id": "food-court",
+    "name": "Centru comercial",
+    "neighbors": [
+      "main-stage",
+      "electro-arena",
+      "chill-lounge",
+      "entrance"
+    ],
+    "center": {
+      "x": 491,
+      "y": 150
+    },
+    "polygon": [
+      {
+        "x": 274,
+        "y": 51
+      },
+      {
+        "x": 700,
+        "y": 51
+      },
+      {
+        "x": 700,
+        "y": 300
+      },
+      {
+        "x": 510,
+        "y": 298
+      },
+      {
+        "x": 272,
+        "y": 51
+      }
+    ]
   },
   {
-    "id": "dealul-ecoului",
-    "name": "Dealul Ecoului",
-    "neighbors": ["aleea-gusturilor", "padurea-felinarelor"],
-    "center": { "x": 830, "y": 155 },
-    "polygon": [{ "x": 680, "y": 20 }, { "x": 980, "y": 20 }, { "x": 980, "y": 290 }, { "x": 680, "y": 290 }]
+    "id": "electro-arena",
+    "name": "Electro Arena",
+    "neighbors": [
+      "food-court",
+      "chill-lounge",
+      "urban-stage",
+      "main-stage"
+    ],
+    "center": {
+      "x": 822,
+      "y": 113
+    },
+    "polygon": [
+      {
+        "x": 705,
+        "y": 50
+      },
+      {
+        "x": 937,
+        "y": 56
+      },
+      {
+        "x": 941,
+        "y": 297
+      },
+      {
+        "x": 706,
+        "y": 50
+      }
+    ]
   },
   {
-    "id": "poarta",
-    "name": "Poarta Festivalului",
-    "neighbors": ["poiana-aurora", "malul-lacului"],
-    "center": { "x": 170, "y": 445 },
-    "polygon": [{ "x": 20, "y": 310 }, { "x": 320, "y": 310 }, { "x": 320, "y": 580 }, { "x": 20, "y": 580 }]
+    "id": "urban-stage",
+    "name": "Urban Stage",
+    "neighbors": [
+      "medical-center",
+      "electro-arena"
+    ],
+    "center": {
+      "x": 807,
+      "y": 468
+    },
+    "polygon": [
+      {
+        "x": 720,
+        "y": 559
+      },
+      {
+        "x": 929,
+        "y": 523
+      },
+      {
+        "x": 936,
+        "y": 324
+      },
+      {
+        "x": 729,
+        "y": 377
+      },
+      {
+        "x": 720,
+        "y": 558
+      }
+    ]
   },
   {
-    "id": "malul-lacului",
-    "name": "Malul Lacului",
-    "neighbors": ["poarta", "aleea-gusturilor", "padurea-felinarelor"],
-    "center": { "x": 500, "y": 445 },
-    "polygon": [{ "x": 350, "y": 310 }, { "x": 650, "y": 310 }, { "x": 650, "y": 580 }, { "x": 350, "y": 580 }]
+    "id": "chill-lounge",
+    "name": "Chill & Lounge",
+    "neighbors": [
+      "medical-center",
+      "food-court",
+      "electro-arena",
+      "entrance"
+    ],
+    "center": {
+      "x": 497,
+      "y": 471
+    },
+    "polygon": [
+      {
+        "x": 377,
+        "y": 412
+      },
+      {
+        "x": 374,
+        "y": 561
+      },
+      {
+        "x": 689,
+        "y": 558
+      },
+      {
+        "x": 669,
+        "y": 410
+      },
+      {
+        "x": 377,
+        "y": 412
+      }
+    ]
   },
   {
-    "id": "padurea-felinarelor",
-    "name": "Pădurea Felinarelor",
-    "neighbors": ["malul-lacului", "dealul-ecoului"],
-    "center": { "x": 830, "y": 445 },
-    "polygon": [{ "x": 680, "y": 310 }, { "x": 980, "y": 310 }, { "x": 980, "y": 580 }, { "x": 680, "y": 580 }]
+    "id": "entrance",
+    "name": "entrance",
+    "neighbors": [
+      "main-stage",
+      "food-court",
+      "chill-lounge"
+    ],
+    "center": {
+      "x": 172,
+      "y": 457
+    },
+    "polygon": [
+      {
+        "x": 111,
+        "y": 470
+      },
+      {
+        "x": 160,
+        "y": 530
+      },
+      {
+        "x": 265,
+        "y": 438
+      },
+      {
+        "x": 213,
+        "y": 380
+      },
+      {
+        "x": 111,
+        "y": 468
+      }
+    ]
+  },
+  {
+    "id": "medical-center",
+    "name": "medical center",
+    "neighbors": [
+      "urban-stage",
+      "chill-lounge"
+    ],
+    "center": {
+      "x": 280,
+      "y": 501
+    },
+    "polygon": [
+      {
+        "x": 275,
+        "y": 459
+      },
+      {
+        "x": 197,
+        "y": 526
+      },
+      {
+        "x": 321,
+        "y": 563
+      },
+      {
+        "x": 333,
+        "y": 493
+      },
+      {
+        "x": 276,
+        "y": 464
+      }
+    ]
   }
 ]

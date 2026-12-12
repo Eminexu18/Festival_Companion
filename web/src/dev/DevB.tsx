@@ -1,9 +1,11 @@
 // web/src/dev/DevB.tsx
-import { useCallback, useMemo, useState } from 'react'
-import type { Zone, ZoneId, CrowdState, Route, Artist, Stage, Player } from '@shared/types'
+import { useCallback, useState } from 'react'
+import type { Zone, ZoneId, CrowdState, Artist, Stage, Player, Poi, RoadEdge } from '@shared/types'
 import zonesData from '../../../data/zones.json'
 import artistsData from '../../../data/artists.json'
 import stagesData from '../../../data/stages.json'
+import roadsData from '../../../data/roads.json'
+import poisData from '../../../data/pois.json'
 import { FestivalMap } from '../features/map'
 import { ProgramView } from '../features/program'
 import { RecommendationsView } from '../features/recommendations'
@@ -13,21 +15,13 @@ import type { FestivalNotification } from '../features/notifications'
 const zones = zonesData as Zone[]
 const artists = artistsData as Artist[]
 const stages = stagesData as Stage[]
+const roads = roadsData as RoadEdge[]
+const pois = poisData as Poi[]
 
 // Mock aglomerație: niveluri diferite, ultima zonă blocată
 const mockCrowd: CrowdState = {
   levels: Object.fromEntries(zones.map((z, i) => [z.id, (i * 0.2) % 1])),
   blocked: zones.length ? [zones[zones.length - 1].id] : [],
-}
-
-// Mock rută: prima zonă, apoi vecinul ei, apoi vecinul vecinului
-function mockRoute(): Route | null {
-  const a = zones[0]
-  if (!a || !a.neighbors[0]) return null
-  const b = zones.find((z) => z.id === a.neighbors[0])
-  const c = b?.neighbors.find((id) => id !== a.id)
-  const path = c ? [a.id, a.neighbors[0], c] : [a.id, a.neighbors[0]]
-  return { path, cost: path.length - 1 }
 }
 
 // Panou dev: schimbi rapid aglomerația zonei fiecărei scene
@@ -99,10 +93,8 @@ type Tab = 'map' | 'program' | 'recs' | 'notif'
 
 export default function DevB() {
   const [tab, setTab] = useState<Tab>('map')
-  const [selected, setSelected] = useState<ZoneId | null>(null)
-  const [showRoute, setShowRoute] = useState(true)
-  const route = useMemo(() => (showRoute ? mockRoute() : null), [showRoute])
-  const name = zones.find((z) => z.id === selected)?.name
+  // Etapa hartă: locația mea (se actualizează la finalul navigării)
+  const [myZone, setMyZone] = useState<ZoneId | null>(null)
 
   // Etapa 4: crowd editabil + preferințe
   const [crowd, setCrowd] = useState<CrowdState>(mockCrowd)
@@ -144,11 +136,31 @@ export default function DevB() {
 
       {tab === 'map' && (
         <div className="space-y-3">
-          <button className="rounded bg-blue-600 px-3 py-1 text-white" onClick={() => setShowRoute((v) => !v)}>
-            {showRoute ? 'Ascunde ruta' : 'Arată ruta'}
-          </button>
-          <FestivalMap zones={zones} crowd={mockCrowd} route={route} onZoneClick={setSelected} />
-          <p>Zona selectată: {name ?? 'niciuna'}</p>
+          <label className="flex items-center gap-2 text-sm">
+            <span>Sunt aici:</span>
+            <select
+              className="rounded border bg-slate-800 p-1.5 text-slate-100"
+              value={myZone ?? ''}
+              onChange={(e) => setMyZone(e.target.value || null)}
+            >
+              <option value="">— intrare (implicit) —</option>
+              {zones.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.name}
+                </option>
+              ))}
+            </select>
+            <span className="text-gray-500">Aglomerația se schimbă din tab-ul Recomandări.</span>
+          </label>
+          <FestivalMap
+            zones={zones}
+            roads={roads}
+            pois={pois}
+            crowd={crowd}
+            userZone={myZone}
+            onArrive={setMyZone}
+            className="h-[560px]"
+          />
         </div>
       )}
 

@@ -1,0 +1,114 @@
+/* Stiluri pentru elementele desenate de Leaflet (nu se pot face doar cu Tailwind) */
+
+.fc-map.leaflet-container {
+  background: #0f172a;
+  font: inherit;
+}
+
+/* Etichete zone */
+.fc-zone-label {
+  background: transparent;
+  border: 0;
+}
+.fc-zone-label > div {
+  width: max-content;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #f8fafc;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.fc-zone-label .fc-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 9999px;
+  vertical-align: middle;
+}
+
+/* Punct albastru utilizator cu halo pulsant */
+.fc-user {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+.fc-user-halo {
+  position: absolute;
+  inset: -10px;
+  border-radius: 9999px;
+  background: rgba(66, 133, 244, 0.35);
+  animation: fc-pulse 1.8s ease-out infinite;
+}
+.fc-user-dot {
+  position: absolute;
+  inset: 3px;
+  border-radius: 9999px;
+  background: #4285f4;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+@keyframes fc-pulse {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+/* Linie animată discret peste rută */
+.fc-route-flow {
+  stroke-dasharray: 2 14;
+  animation: fc-flow 0.9s linear infinite;
+}
+@keyframes fc-flow {
+  to { stroke-dashoffset: -16; }
+}
+
+/* Markere POI */
+.fc-poi {
+  display: flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  font-size: 15px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.fc-poi:hover {
+  transform: scale(1.15);
+}
+
+/* Pin destinație */
+.fc-dest {
+  width: 26px;
+  height: 26px;
+  border-radius: 50% 50% 50% 0;
+  background: #ea4335;
+  border: 3px solid #fff;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* Prieteni */
+.fc-friend {
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #a855f7;
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}

@@ -1,19 +1,19 @@
 [
   {
     "id": "c1",
-    "title": "Aurora Explorer",
-    "description": "Vizitează Scena Aurora.",
+    "title": "Main Stage Explorer",
+    "description": "Vizitează Main Stage.",
     "type": "visit_stage",
-    "zoneId": "poiana-aurora",
+    "zoneId": "main-stage",
     "stageId": "scena-aurora",
     "xp": 50
   },
   {
     "id": "c2",
-    "title": "Forest Adventure",
-    "description": "Explorează Pădurea Felinarelor.",
+    "title": "Urban Adventure",
+    "description": "Explorează Urban Stage.",
     "type": "visit_zone",
-    "zoneId": "padurea-felinarelor",
+    "zoneId": "urban-stage",
     "xp": 40
   },
   {
@@ -21,16 +21,16 @@
     "title": "Jazz Discovery",
     "description": "Descoperă un artist de jazz.",
     "type": "discover_genre",
-    "zoneId": "malul-lacului",
+    "zoneId": "chill-lounge",
     "stageId": "scena-lac",
     "xp": 60
   },
   {
     "id": "c4",
-    "title": "Lake Explorer",
-    "description": "Vizitează Scena de pe Lac.",
+    "title": "Chill Lounge Explorer",
+    "description": "Vizitează Chill Lounge.",
     "type": "visit_stage",
-    "zoneId": "malul-lacului",
+    "zoneId": "chill-lounge",
     "stageId": "scena-lac",
     "xp": 50
   },
