@@ -100,3 +100,16 @@ export function loadPlayer(): Player | null {
   return null
 }
 export const savePlayer = (p: Player) => write(key('player'), JSON.stringify(p))
+
+// Premii: ce a fost revendicat și emailul pentru tombolă (rămân pe dispozitiv, separat pe cont).
+export function getRedeemed(): string[] {
+  try {
+    const v: unknown = JSON.parse(read(key('redeemed')) ?? '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+export const saveRedeemed = (list: string[]) => write(key('redeemed'), JSON.stringify(list))
+export const getRaffleEmail = () => read(key('raffle_email'))
+export const saveRaffleEmail = (e: string) => write(key('raffle_email'), e)

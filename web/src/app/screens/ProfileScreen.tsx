@@ -6,6 +6,7 @@ import { zones } from '../zones'
 import { getMyCode, getMyName, getShare, setMyName, setShare } from '../identity'
 import { register } from '../useProfile'
 import { useAuth } from '../../context/AuthContext'
+import RewardsCard from '../RewardsCard'
 
 const zoneName = (id: string) => zones.find((z) => z.id === id)?.name ?? id
 
@@ -144,6 +145,8 @@ export default function ProfileScreen() {
         </div>
         <p className="mt-2 text-sm text-slate-400">Premii cumpărate: {player.purchasedIds?.length ?? 0}</p>
       </div>
+
+       <RewardsCard />
 
       <div className={card}>
         <div className="text-sm text-slate-400">Codul tău de prieten</div>

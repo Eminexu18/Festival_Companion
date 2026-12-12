@@ -21,10 +21,27 @@ const demoPlayers: Player[] = [
 
 export default function ChallengesScreen() {
   const [view, setView] = useState<'provocari' | 'shop'>('provocari')
-
+  const pushNotification = useAppStore((s) => s.pushNotification)
   const player = useAppStore((s) => s.player)
   const crowd = useAppStore((s) => s.crowd)
   const setPlayer = useAppStore((s) => s.setPlayer)
+
+  // La o cumpărare nouă, anunță unde se revendică premiul.
+  const handlePlayerChange = (p: Player) => {
+    const before = player.purchasedIds ?? []
+    const bought = (p.purchasedIds ?? []).find((id) => !before.includes(id))
+    setPlayer(p)
+    if (!bought) return
+    const item = shopItems.find((i) => i.id === bought)
+    const d = new Date()
+    pushNotification({
+      id: `bought-${bought}`,
+      kind: 'info',
+      title: '🎁 Premiu cumpărat',
+      text: `${item?.name ?? 'Premiul'}: îl revendici din Profil → Premiile mele.`,
+      at: d.getHours() * 60 + d.getMinutes(),
+    })
+  }
 
   if (view === 'shop') {
     return (
@@ -44,7 +61,7 @@ export default function ChallengesScreen() {
         <ShopView
           items={shopItems}
           player={player}
-          onPlayerChange={setPlayer}
+          onPlayerChange={handlePlayerChange}
         />
       </section>
     )
