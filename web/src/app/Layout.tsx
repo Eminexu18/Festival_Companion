@@ -1,4 +1,3 @@
-
 import { NavLink, Outlet } from 'react-router-dom'
 import AlarmsHost from './AlarmsHost'
 import DemoButton from './DemoButton'
@@ -20,7 +19,7 @@ const tabs = [
 ]
 
 export default function Layout() {
-  useAccountSync()
+  useAccountSync() // primul: stabilește contul înainte de restul
   useCrowdSimulation(zones)
   useProfileSync()
   useAutoChallenges()
