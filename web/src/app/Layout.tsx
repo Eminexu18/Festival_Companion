@@ -10,6 +10,7 @@ import { useCrowdSimulation } from './useCrowd'
 import { useProfileSync } from './useProfile'
 import { useAutoChallenges } from './useAutoChallenges'
 import { useFestivalClock } from './useFestivalClock'
+import { useAnnouncements } from './useAnnouncements'
 
 const tabs = [
   { to: '/', label: 'Hartă', end: true },
@@ -24,6 +25,7 @@ export default function Layout() {
   useProfileSync()
   useAutoChallenges()
   useFestivalClock()
+  useAnnouncements()
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">

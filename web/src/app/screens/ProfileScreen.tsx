@@ -129,6 +129,19 @@ export default function ProfileScreen() {
             onBlur={saveName}
           />
         </div>
+
+      <div className={card}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-sm">
+            <div className="font-semibold">Panou organizator</div>
+            <div className="text-xs text-slate-400">Pentru personalul festivalului (cu PIN)</div>
+          </div>
+          <button className={btn} onClick={() => navigate('/organizator')}>
+            🛠 Deschide
+          </button>
+        </div>
+      </div>
+
         <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
           <div className="rounded-lg bg-slate-800 p-2">
             <div className="text-lg font-bold">{player.level}</div>

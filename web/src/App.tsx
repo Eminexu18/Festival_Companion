@@ -4,6 +4,7 @@ import MapScreen from './app/screens/MapScreen'
 import ProgramScreen from './app/screens/ProgramScreen'
 import ChallengesScreen from './app/screens/ChallengesScreen'
 import ProfileScreen from './app/screens/ProfileScreen'
+import OrganizerScreen from './app/screens/OrganizerScreen'
 import DevB from './dev/DevB'
 import DevC from './dev/DevC'
 import DevCoords from './dev/DevCoords'
@@ -17,6 +18,7 @@ export default function App() {
           <Route path="program" element={<ProgramScreen />} />
           <Route path="provocari" element={<ChallengesScreen />} />
           <Route path="profil" element={<ProfileScreen />} />
+          <Route path="organizator" element={<OrganizerScreen />} />
           <Route path="dev/b" element={<DevB />} />
           <Route path="dev/c" element={<DevC />} />
           <Route path="dev/coords" element={<DevCoords />} />

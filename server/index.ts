@@ -23,6 +23,11 @@ const capacity = Object.fromEntries(zones.map((z) => [z.id, CAPACITY]))
 
 const isZone = (v: unknown): v is string => typeof v === 'string' && zones.some((z) => z.id === v)
 
+// ---------- Panou organizator ----------
+// PIN-ul se schimbă pe Render: Environment → ORGANIZER_PIN. Valoarea implicită e doar pentru demo.
+const ORGANIZER_PIN = process.env.ORGANIZER_PIN ?? '2026'
+const ackOf = (ack: unknown) => (typeof ack === 'function' ? (ack as (r: unknown) => void) : () => {})
+
 const presences = new Map<string, Presence>()
 let crowd: CrowdState = createInitialCrowd(zones)
 
@@ -193,6 +198,23 @@ io.on('connection', (socket) => {
     if (!isZone(zoneId)) return
     crowd = unblockZone(crowd, zoneId)
     io.emit('crowd:update', crowd)
+  })
+
+  // Organizatorul se autentifică cu PIN.
+  socket.on('organizer:login', (pin: unknown, ack: unknown) => {
+    ackOf(ack)({ ok: pin === ORGANIZER_PIN })
+  })
+
+  // Alertă către toți participanții conectați (necesită PIN).
+  socket.on('organizer:announce', (payload: unknown, ack: unknown) => {
+    const reply = ackOf(ack)
+    const p = (payload ?? {}) as { pin?: unknown; title?: unknown; text?: unknown }
+    if (p.pin !== ORGANIZER_PIN) return reply({ ok: false, reason: 'PIN greșit' })
+    const title = typeof p.title === 'string' ? p.title.trim().slice(0, 80) : ''
+    const text = typeof p.text === 'string' ? p.text.trim().slice(0, 240) : ''
+    if (!title || !text) return reply({ ok: false, reason: 'mesaj gol' })
+    io.emit('announcement', { id: `ann-${Date.now()}`, title, text })
+    reply({ ok: true })
   })
 
   // Înregistrarea profilului. Prietenii salvați pe telefon se restaurează (serverul uită totul la repornire).
