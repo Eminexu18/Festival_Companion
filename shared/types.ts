@@ -25,6 +25,7 @@ export interface Artist {
 
 export interface Challenge {
   coins?: number // monede acordate la finalizare; dacă lipsește, = xp
+  sponsor?: string // nume FICTIV al sponsorului (fără mărci reale)
   id: string
   title: string
   description: string
@@ -32,7 +33,7 @@ export interface Challenge {
   zoneId?: ZoneId
   stageId?: StageId
   xp: number
-  dynamic?: boolean // true = bonus apărut din aglomerație
+  dynamic?: boolean // true = bonus apărut din aplicație
 }
 
 export interface Player {

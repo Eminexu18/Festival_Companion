@@ -29,7 +29,8 @@
     "description": "Descoperă zona de relaxare.",
     "type": "visit_zone",
     "zoneId": "chill-lounge",
-    "xp": 50
+    "xp": 50,
+    "sponsor": "Frostelle"
   },
   {
     "id": "c5",
@@ -37,7 +38,8 @@
     "description": "Explorează centrul comercial.",
     "type": "visit_zone",
     "zoneId": "food-court",
-    "xp": 30
+    "xp": 30,
+    "sponsor": "Grill Orbit"
   },
   {
     "id": "c6",
@@ -46,5 +48,16 @@
     "type": "visit_zone",
     "zoneId": "entrance",
     "xp": 20
+  },
+  {
+    "id": "c7",
+    "title": "Bonus: zonă liberă",
+    "description": "Zona e liberă acum: ajungi acolo înainte să se umple și primești un bonus de la sponsor.",
+    "type": "visit_zone",
+    "zoneId": "urban-stage",
+    "xp": 60,
+    "coins": 60,
+    "dynamic": true,
+    "sponsor": "Ampera Labs"
   }
 ]

@@ -98,7 +98,7 @@ export function runDemo(zones: Zone[]) {
     notify(
       bonus ? `Provocare nouă: ${bonus.title}` : 'Zonă liberă',
       bonus
-        ? `${nameOf(zones, DEMO.free)} e liberă acum. Bonus: +${bonus.xp} XP la check-in!`
+       ? `${nameOf(zones, DEMO.free)} e liberă acum. Bonus: +${bonus.xp} XP la check-in${bonus.sponsor ? `, oferit de ${bonus.sponsor}` : ''}!`
         : `${nameOf(zones, DEMO.free)} e liberă acum.`,
     )
   })
