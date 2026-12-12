@@ -2,8 +2,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import ErrorBoundary from './app/ErrorBoundary.tsx'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import LoginScreen from './app/screens/LoginScreen'
+
+// Linkul cu ?demo=1 (cel pentru juriu) se deschide direct în aplicație, fără login.
+const isDemoLink = () => new URLSearchParams(window.location.search).has('demo')
 
 function AuthGate() {
   const { user, isGuest, loading } = useAuth()
@@ -16,15 +20,17 @@ function AuthGate() {
     )
   }
 
-  if (!user && !isGuest) return <LoginScreen />
+  if (!user && !isGuest && !isDemoLink()) return <LoginScreen />
 
   return <App />
 }
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthProvider>
-      <AuthGate />
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <AuthGate />
+      </AuthProvider>
+    </ErrorBoundary>
   </StrictMode>,
 )
