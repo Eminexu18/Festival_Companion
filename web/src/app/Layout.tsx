@@ -1,8 +1,10 @@
+
 import { NavLink, Outlet } from 'react-router-dom'
 import AlarmsHost from './AlarmsHost'
 import DemoButton from './DemoButton'
 import Toasts from './Toasts'
 import WelcomeModal from './WelcomeModal'
+import FestivalSOS from './FestivalSOS'
 import { zones } from './zones'
 import { useAccountSync } from './useAccountSync'
 import { useCrowdSimulation } from './useCrowd'
@@ -18,7 +20,7 @@ const tabs = [
 ]
 
 export default function Layout() {
-  useAccountSync() // primul: stabilește contul înainte de restul
+  useAccountSync()
   useCrowdSimulation(zones)
   useProfileSync()
   useAutoChallenges()
@@ -29,10 +31,13 @@ export default function Layout() {
       <Toasts />
       <DemoButton />
       <WelcomeModal />
+      <FestivalSOS />
+
       <main className="relative z-0 flex-1 pb-16">
         <Outlet />
         <AlarmsHost />
       </main>
+
       <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-800 bg-slate-900">
         {tabs.map((t) => (
           <NavLink
