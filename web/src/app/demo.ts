@@ -1,10 +1,16 @@
-import type { Challenge, Zone } from '@shared/types'
+import type { Artist, Challenge, Stage, Zone } from '@shared/types'
 import { blockZone, createInitialCrowd } from '@shared/simulation'
 import { awardXp, activeChallenges } from '../features/gamification'
+import { getUpcomingConcertNotifications, timeToMinutes } from '../features/notifications'
+import type { NotificationKind } from '../features/notifications'
 import challengeData from '../../../data/challenges.json'
+import artistsData from '../../../data/artists.json'
+import stagesData from '../../../data/stages.json'
 import { initialPlayer, useAppStore } from './store'
 
 const challenges: Challenge[] = challengeData
+const artists = artistsData as Artist[]
+const stages = stagesData as Stage[]
 
 // Zona provocării dinamice vine din challenges.json (prima cu dynamic: true și zoneId).
 const dynamicChallenge = challenges.find((c) => c.dynamic && c.zoneId)
@@ -23,12 +29,18 @@ let timers: number[] = []
 
 const nameOf = (zones: Zone[], id: string) => zones.find((z) => z.id === id)?.name ?? id
 
-function notify(text: string) {
+const nowMinutes = () => {
+  const d = new Date()
+  return d.getHours() * 60 + d.getMinutes()
+}
+
+function notify(title: string, text: string, kind: NotificationKind = 'info') {
   useAppStore.getState().pushNotification({
     id: `${Date.now()}-${Math.random()}`,
+    kind,
+    title,
     text,
-    at: Date.now(),
-    kind: 'demo',
+    at: nowMinutes(),
   })
 }
 
@@ -41,12 +53,12 @@ export function stopDemo() {
   useAppStore.setState({ notifications: [] })
 }
 
-// Scenariu de ~30 de secunde.
+// Scenariu de ~32 de secunde.
 export function runDemo(zones: Zone[]) {
   stopDemo()
   const store = useAppStore.getState()
   store.setSimPaused(true)
-    store.setPlayer({ ...initialPlayer, genres: store.player.genres })
+  store.setPlayer({ ...initialPlayer, genres: store.player.genres })
   store.setRoute(DEMO.from, DEMO.to)
 
   const calm = createInitialCrowd(zones)
@@ -63,13 +75,17 @@ export function runDemo(zones: Zone[]) {
   at(4, () => {
     const { crowd, setCrowd } = useAppStore.getState()
     setCrowd({ ...crowd, levels: { ...crowd.levels, [DEMO.hot]: 0.68 } })
-    notify(`Aglomerația crește: ${nameOf(zones, DEMO.hot)}`)
+    notify('Aglomerația crește', `${nameOf(zones, DEMO.hot)} se umple.`, 'warning')
   })
 
   at(9, () => {
     const { crowd, setCrowd } = useAppStore.getState()
     setCrowd(blockZone(crowd, DEMO.hot))
-    notify(`Organizatorul a blocat ${nameOf(zones, DEMO.hot)}. Ruta ta a fost recalculată.`)
+    notify(
+      'Zonă blocată',
+      `Organizatorul a blocat ${nameOf(zones, DEMO.hot)}. Ruta ta a fost recalculată.`,
+      'warning',
+    )
   })
 
   at(15, () => {
@@ -78,8 +94,9 @@ export function runDemo(zones: Zone[]) {
     setCrowd(next)
     const bonus = activeChallenges(next, challenges).find((c) => c.dynamic && c.zoneId === DEMO.free)
     notify(
+      bonus ? `Provocare nouă: ${bonus.title}` : 'Zonă liberă',
       bonus
-        ? `Provocare nouă: ${bonus.title} (+${bonus.xp} XP). ${nameOf(zones, DEMO.free)} e liberă!`
+        ? `${nameOf(zones, DEMO.free)} e liberă acum. Bonus: +${bonus.xp} XP la check-in!`
         : `${nameOf(zones, DEMO.free)} e liberă acum.`,
     )
   })
@@ -89,11 +106,26 @@ export function runDemo(zones: Zone[]) {
     const bonus = activeChallenges(crowd, challenges).find((c) => c.dynamic && c.zoneId === DEMO.free)
     if (!bonus) return
     setPlayer(awardXp(player, bonus))
-    notify(`Check-in făcut: +${bonus.xp} XP`)
+    notify('Check-in făcut', `+${bonus.xp} XP`)
   })
 
-  at(30, () => {
+  // Notificarea de concert, cu ceasul „accelerat": primul concert al unui artist din genurile tale.
+  at(26, () => {
+    const { player } = useAppStore.getState()
+    const lead = 10
+    const liked = player.genres.length ? artists.filter((a) => player.genres.includes(a.genre)) : artists
+    const next = [...(liked.length ? liked : artists)]
+      .filter((a) => timeToMinutes(a.start) >= 0)
+      .sort((a, b) => timeToMinutes(a.start) - timeToMinutes(b.start))[0]
+    if (!next) return
+    const notifyAt = timeToMinutes(next.start) - lead
+    getUpcomingConcertNotifications(artists, stages, notifyAt - 1, notifyAt, lead, [next.id]).forEach((n) =>
+      useAppStore.getState().pushNotification(n),
+    )
+  })
+
+  at(32, () => {
     stopDemo()
-    notify('Demo încheiat')
+    notify('Demo încheiat', 'Poți porni scenariul din nou.')
   })
 }
