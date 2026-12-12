@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './app/Layout'
 import MapScreen from './app/screens/MapScreen'
 import ProgramScreen from './app/screens/ProgramScreen'
@@ -20,7 +20,7 @@ export default function App() {
           <Route path="dev/b" element={<DevB />} />
           <Route path="dev/c" element={<DevC />} />
           <Route path="dev/coords" element={<DevCoords />} />
-          
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
     </BrowserRouter>

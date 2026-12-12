@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import AlarmsHost from './AlarmsHost'
 import DemoButton from './DemoButton'
 import Toasts from './Toasts'
+import WelcomeModal from './WelcomeModal'
 import { zones } from './zones'
 import { useCrowdSimulation } from './useCrowd'
 import { useProfileSync } from './useProfile'
@@ -21,6 +22,7 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       <Toasts />
       <DemoButton />
+      <WelcomeModal />
       <main className="relative z-0 flex-1 pb-16">
         <Outlet />
         <AlarmsHost />

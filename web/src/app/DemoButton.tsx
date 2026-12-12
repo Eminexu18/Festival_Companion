@@ -1,5 +1,5 @@
 import { isDemo, runDemo, stopDemo } from './demo'
-import { mockZones } from './mockZones'
+import { zones } from './zones'
 
 // Apare doar cu ?demo=1 în adresă.
 export default function DemoButton() {
@@ -8,7 +8,7 @@ export default function DemoButton() {
     <div className="fixed bottom-20 right-3 z-50 flex gap-2">
       <button
         className="rounded-full bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 shadow-lg"
-        onClick={() => runDemo(mockZones)}
+        onClick={() => runDemo(zones)}
       >
         ▶ Demo
       </button>
