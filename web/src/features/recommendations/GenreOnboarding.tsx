@@ -21,10 +21,10 @@ export function GenreOnboarding({ artists, selected, onChange, onComplete }: Gen
     onChange(selected.includes(g) ? selected.filter((x) => x !== g) : [...selected, g])
 
   return (
-    <div className="space-y-3 rounded-lg border bg-white p-4 shadow-sm">
+    <div className="space-y-3 rounded-xl border border-slate-700 bg-slate-900 p-4 text-slate-100">
       <div>
-        <h2 className="text-lg font-semibold">Ce genuri îți plac?</h2>
-        <p className="text-sm text-gray-500">Alege unul sau mai multe genuri ca să-ți recomandăm artiști.</p>
+        <h2 className="text-lg font-semibold text-white">Ce genuri îți plac?</h2>
+        <p className="text-sm text-slate-400">Alege unul sau mai multe genuri ca să-ți recomandăm artiști.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -37,10 +37,13 @@ export function GenreOnboarding({ artists, selected, onChange, onComplete }: Gen
               aria-pressed={on}
               onClick={() => toggle(g)}
               className={`rounded-full border px-3 py-1 text-sm transition ${
-                on ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 bg-white hover:bg-gray-100'
+                on
+                  ? 'border-emerald-500 bg-emerald-500 font-semibold text-slate-950'
+                  : 'border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700'
               }`}
             >
-              {on ? '✓ ' : ''}{genreLabel(g)} <span className="opacity-70">({n})</span>
+              {on ? '✓ ' : ''}
+              {genreLabel(g)} <span className="opacity-70">({n})</span>
             </button>
           )
         })}
@@ -51,12 +54,16 @@ export function GenreOnboarding({ artists, selected, onChange, onComplete }: Gen
           type="button"
           onClick={() => onChange([])}
           disabled={selected.length === 0}
-          className="rounded border px-3 py-1 text-sm disabled:opacity-40"
+          className="rounded border border-slate-600 bg-slate-800 px-3 py-1 text-sm text-slate-200 disabled:opacity-40"
         >
           Resetează
         </button>
         {onComplete && (
-          <button type="button" onClick={onComplete} className="rounded bg-blue-600 px-3 py-1 text-sm text-white">
+          <button
+            type="button"
+            onClick={onComplete}
+            className="rounded bg-emerald-500 px-3 py-1 text-sm font-semibold text-slate-950"
+          >
             {selected.length ? `Gata (${selected.length})` : 'Sari peste'}
           </button>
         )}
