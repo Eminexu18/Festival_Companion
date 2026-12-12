@@ -46,7 +46,7 @@ export function runDemo(zones: Zone[]) {
   stopDemo()
   const store = useAppStore.getState()
   store.setSimPaused(true)
-  store.setPlayer({ ...initialPlayer })
+    store.setPlayer({ ...initialPlayer, genres: store.player.genres })
   store.setRoute(DEMO.from, DEMO.to)
 
   const calm = createInitialCrowd(zones)
