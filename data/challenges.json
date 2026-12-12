@@ -1,0 +1,51 @@
+[
+  {
+    "id": "c1",
+    "title": "Aurora Explorer",
+    "description": "Vizitează Scena Aurora.",
+    "type": "visit_stage",
+    "zoneId": "poiana-aurora",
+    "stageId": "scena-aurora",
+    "xp": 50
+  },
+  {
+    "id": "c2",
+    "title": "Forest Adventure",
+    "description": "Explorează Pădurea Felinarelor.",
+    "type": "visit_zone",
+    "zoneId": "padurea-felinarelor",
+    "xp": 40
+  },
+  {
+    "id": "c3",
+    "title": "Jazz Discovery",
+    "description": "Descoperă un artist de jazz.",
+    "type": "discover_genre",
+    "zoneId": "malul-lacului",
+    "stageId": "scena-lac",
+    "xp": 60
+  },
+  {
+    "id": "c4",
+    "title": "Lake Explorer",
+    "description": "Vizitează Scena de pe Lac.",
+    "type": "visit_stage",
+    "zoneId": "malul-lacului",
+    "stageId": "scena-lac",
+    "xp": 50
+  },
+  {
+    "id": "c5",
+    "title": "Smart Festival",
+    "description": "Evită zonele aglomerate.",
+    "type": "avoid_crowd",
+    "xp": 30
+  },
+  {
+    "id": "c6",
+    "title": "Festival Together",
+    "description": "Adu un prieten.",
+    "type": "bring_friend",
+    "xp": 70
+  }
+]

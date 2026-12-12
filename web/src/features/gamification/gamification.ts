@@ -2,7 +2,6 @@ import type { Player, Challenge, CrowdState } from '@shared/types'
 
 // Acordă XP și actualizează nivelul jucătorului
 export function awardXp(player: Player, event: Challenge): Player {
-  // Previne punctarea repetată
   if (player.completedIds.includes(event.id)) {
     return player
   }
@@ -30,20 +29,20 @@ export function activeChallenges(
   return challenges.filter((challenge) => {
     const zoneId = challenge.zoneId
 
-    if (zoneId && crowd.blocked.includes(zoneId)) {
-      return false
-    }
-
-    if (!challenge.dynamic) {
-      return true
-    }
-
     if (!zoneId) {
+      return !challenge.dynamic
+    }
+
+    if (crowd.blocked.includes(zoneId)) {
       return false
     }
 
     const level = crowd.levels[zoneId]
 
-    return level !== undefined && level < 0.3
+    if (challenge.dynamic) {
+      return level !== undefined && level < 0.3
+    }
+
+    return level === undefined || level < 0.8
   })
 }
