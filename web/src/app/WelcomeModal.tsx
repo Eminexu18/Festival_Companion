@@ -1,7 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { isDemo, runDemo } from './demo'
-import { zones } from './zones'
+import { isDemo } from './demo'
 
 const KEY = 'fc_welcome'
 
@@ -21,18 +19,12 @@ const markSeen = () => {
 }
 
 export default function WelcomeModal() {
-  const navigate = useNavigate()
   const [open, setOpen] = useState(() => !isDemo() && !seen())
   if (!open) return null
 
   const close = () => {
     markSeen()
     setOpen(false)
-  }
-  const startDemo = () => {
-    close()
-    navigate('/')
-    runDemo(zones)
   }
 
   return (
@@ -47,12 +39,9 @@ export default function WelcomeModal() {
           <li>🎵 Program și artiști recomandați, cu alarme</li>
           <li>🏆 Provocări, XP și premii; prieteni pe hartă</li>
         </ul>
-        <div className="mt-5 flex flex-col gap-2">
-          <button className="rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950" onClick={startDemo}>
-            ▶ Vezi demo-ul (30 de secunde)
-          </button>
-          <button className="rounded-lg bg-slate-700 py-3" onClick={close}>
-            Intră în aplicație
+        <div className="mt-5">
+          <button className="w-full rounded-lg bg-emerald-500 py-3 font-semibold text-slate-950" onClick={close}>
+            Pornește aplicația
           </button>
         </div>
         <p className="mt-3 text-center text-xs text-slate-500">Toate datele din aplicație sunt fictive.</p>
