@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { CrowdState, Player, ZoneId } from '@shared/types'
+import type { CrowdState, Player, ProfileState, ZoneId } from '@shared/types'
 import type { FestivalNotification } from '../features/notifications'
 
 export const initialPlayer: Player = {
@@ -24,6 +24,7 @@ interface AppState {
   myZone: ZoneId | null
   programTab: ProgramTab
   alarmLead: number
+  profile: ProfileState | null
   setCrowd: (crowd: CrowdState) => void
   setPlayer: (player: Player) => void
   pushNotification: (n: FestivalNotification) => void
@@ -34,6 +35,7 @@ interface AppState {
   setMyZone: (zone: ZoneId | null) => void
   setProgramTab: (tab: ProgramTab) => void
   setAlarmLead: (minutes: number) => void
+  setProfile: (profile: ProfileState | null) => void
 }
 
 export const useAppStore = create<AppState>()((set) => ({
@@ -47,6 +49,7 @@ export const useAppStore = create<AppState>()((set) => ({
   myZone: null,
   programTab: 'recomandari',
   alarmLead: 15,
+  profile: null,
   setCrowd: (crowd) => set({ crowd }),
   setPlayer: (player) => set({ player }),
   // Fără duplicate: aceeași notificare (același id) nu se adaugă de două ori.
@@ -60,4 +63,5 @@ export const useAppStore = create<AppState>()((set) => ({
   setMyZone: (myZone) => set({ myZone }),
   setProgramTab: (programTab) => set({ programTab }),
   setAlarmLead: (alarmLead) => set({ alarmLead }),
+  setProfile: (profile) => set({ profile }),
 }))
