@@ -4,17 +4,18 @@ import DemoButton from './DemoButton'
 import Toasts from './Toasts'
 import { zones } from './zones'
 import { useCrowdSimulation } from './useCrowd'
+import { useProfileSync } from './useProfile'
 
 const tabs = [
   { to: '/', label: 'Hartă', end: true },
   { to: '/program', label: 'Program', end: false },
   { to: '/provocari', label: 'Provocări', end: false },
-  { to: '/prieteni', label: 'Prieteni', end: false },
   { to: '/profil', label: 'Profil', end: false },
 ]
 
 export default function Layout() {
   useCrowdSimulation(zones)
+  useProfileSync()
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
