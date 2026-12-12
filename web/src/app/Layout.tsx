@@ -14,6 +14,7 @@ const tabs = [
   { to: '/', label: 'Hartă', end: true },
   { to: '/program', label: 'Program', end: false },
   { to: '/provocari', label: 'Provocări', end: false },
+  { to: '/roata', label: 'Roată', end: false },
   { to: '/profil', label: 'Profil', end: false },
 ]
 

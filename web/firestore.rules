@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Ziua (ora României, UTC+2) – identic cu dayIndex() din features/wheel/prizes.ts
+    function dayOf(t) {
+      return math.floor((t.toMillis() + 7200000) / 86400000);
+    }
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Roata norocului: un spin pe zi pentru fiecare cont
+    match /wheel/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['lastSpinAt', 'lastPrizeId'])
+        && request.resource.data.lastSpinAt == request.time;
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['lastSpinAt', 'lastPrizeId'])
+        && request.resource.data.lastSpinAt == request.time
+        && dayOf(request.time) > dayOf(resource.data.lastSpinAt);
+
+      // Vouchere: se pot crea doar în aceeași tranzacție cu un spin valid
+      match /prizes/{prizeId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.redeemed == false
+          && getAfter(/databases/$(database)/documents/wheel/$(uid)).data.lastSpinAt == request.time;
+      }
+    }
+  }
+}
