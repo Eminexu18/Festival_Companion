@@ -5,6 +5,7 @@ import Toasts from './Toasts'
 import { zones } from './zones'
 import { useCrowdSimulation } from './useCrowd'
 import { useProfileSync } from './useProfile'
+import { useAutoChallenges } from './useAutoChallenges'
 
 const tabs = [
   { to: '/', label: 'Hartă', end: true },
@@ -16,6 +17,7 @@ const tabs = [
 export default function Layout() {
   useCrowdSimulation(zones)
   useProfileSync()
+  useAutoChallenges()
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">

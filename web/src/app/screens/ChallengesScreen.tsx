@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { Challenge, Player, ShopItem } from '@shared/types'
 import { useAppStore } from '../store'
 import {
-  awardXp,
   rankPlayers,
   activeChallenges,
 } from '../../features/gamification'
@@ -40,7 +39,12 @@ export default function ChallengesScreen() {
             ✕
           </button>
         </div>
-        <ShopView items={shopItems} player={player} onPlayerChange={setPlayer} />
+
+        <ShopView
+          items={shopItems}
+          player={player}
+          onPlayerChange={setPlayer}
+        />
       </section>
     )
   }
@@ -49,15 +53,14 @@ export default function ChallengesScreen() {
   const ranking = rankPlayers([...demoPlayers, player])
   const progress = player.xp % 100
 
-  function completeChallenge(challenge: Challenge) {
-    if (!active.some((c) => c.id === challenge.id)) return
-    setPlayer(awardXp(player, challenge))
-  }
-
   return (
     <section className="space-y-6 p-4">
+
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Festival Challenges</h1>
+        <h1 className="text-2xl font-bold">
+          Festival Challenges
+        </h1>
+
         <button
           type="button"
           onClick={() => setView('shop')}
@@ -68,21 +71,48 @@ export default function ChallengesScreen() {
       </div>
 
       <div className="rounded-2xl bg-slate-800 p-5 text-white">
-        <p className="text-sm text-slate-300">Progresul tău</p>
+        <p className="text-sm text-slate-300">
+          Progresul tău
+        </p>
 
         <div className="mt-2 flex justify-between">
-          <h2 className="text-xl font-bold">Nivel {player.level}</h2>
-          <span className="font-bold text-yellow-400">{player.xp} XP</span>
+          <h2 className="text-xl font-bold">
+            Nivel {player.level}
+          </h2>
+
+          <span className="font-bold text-yellow-400">
+            {player.xp} XP
+          </span>
         </div>
 
         <div className="mt-4 h-3 rounded-full bg-slate-600">
-          <div className="h-3 rounded-full bg-violet-500" style={{ width: `${progress}%` }} />
+          <div
+            className="h-3 rounded-full bg-violet-500"
+            style={{ width: `${progress}%` }}
+          />
         </div>
 
-        <p className="mt-2 text-sm">{100 - progress} XP până la următorul nivel</p>
+        <p className="mt-2 text-sm">
+          {100 - progress} XP până la următorul nivel
+        </p>
       </div>
 
-      <h2 className="text-xl font-bold">Provocări</h2>
+      <div className="rounded-xl border border-emerald-700 bg-emerald-950/40 p-4">
+        <h2 className="font-bold text-emerald-400">
+          📍 Colectare automată
+        </h2>
+
+        <p className="mt-2 text-sm text-slate-300">
+          Explorează festivalul și rămâi în zona
+          provocării timp de 10 secunde.
+          Recompensele se colectează automat,
+          iar tu vei primi o notificare.
+        </p>
+      </div>
+
+      <h2 className="text-xl font-bold">
+        Provocări
+      </h2>
 
       <div className="grid gap-3">
         {challenges.map((challenge) => {
@@ -92,46 +122,71 @@ export default function ChallengesScreen() {
           return (
             <article
               key={challenge.id}
-              className="rounded-xl border border-slate-600 bg-slate-800 p-4 text-white"
+              className={`rounded-xl border p-4 text-white ${
+                completed
+                  ? 'border-emerald-600 bg-emerald-950/40'
+                  : 'border-slate-600 bg-slate-800'
+              }`}
             >
               <div className="flex justify-between gap-3">
-                <h3 className="font-bold">{challenge.title}</h3>
-                <span className="font-bold text-yellow-400">+{challenge.xp} XP</span>
+                <h3 className="font-bold">
+                  {challenge.title}
+                </h3>
+
+                <span className="font-bold text-yellow-400">
+                  +{challenge.xp} XP
+                </span>
               </div>
 
-              <p className="mt-2 text-sm text-slate-300">{challenge.description}</p>
+              <p className="mt-2 text-sm text-slate-300">
+                {challenge.description}
+              </p>
 
-              <button
-                disabled={completed || !available}
-                onClick={() => completeChallenge(challenge)}
-                className="mt-4 rounded-lg bg-violet-600 px-4 py-2 text-white disabled:opacity-40"
+              <div
+                className={`mt-4 rounded-lg px-4 py-3 text-sm font-semibold ${
+                  completed
+                    ? 'bg-emerald-900 text-emerald-300'
+                    : available
+                      ? 'bg-slate-700 text-slate-200'
+                      : 'bg-red-900/40 text-red-300'
+                }`}
               >
                 {completed
-                  ? 'Finalizată ✓'
+                  ? '✅ Provocare finalizată automat'
                   : available
-                    ? 'Finalizează (demo)'
-                    : 'Indisponibilă momentan'}
-              </button>
+                    ? '📍 Ajungi în zonă și rămâi 10 secunde pentru a colecta recompensa'
+                    : '🚫 Indisponibilă momentan'}
+              </div>
             </article>
           )
         })}
       </div>
 
-      <h2 className="text-xl font-bold">Clasament</h2>
-      <p className="text-sm text-slate-400">Clasament demonstrativ</p>
+      <h2 className="text-xl font-bold">
+        Clasament
+      </h2>
+
+      <p className="text-sm text-slate-400">
+        Clasament demonstrativ
+      </p>
 
       <div className="space-y-2">
         {ranking.map((p, index) => (
           <div
             key={p.id}
             className={`flex justify-between rounded-xl p-4 text-white ${
-              p.id === player.id ? 'bg-violet-700' : 'bg-slate-800'
+              p.id === player.id
+                ? 'bg-violet-700'
+                : 'bg-slate-800'
             }`}
           >
             <span>
               #{index + 1} {p.name}
             </span>
-            <span className="font-bold">{p.xp} XP</span>
+
+            <span className="font-bold">
+              {p.xp} XP
+            </span>
           </div>
         ))}
       </div>
