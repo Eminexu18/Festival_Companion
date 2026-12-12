@@ -1,1 +1,1 @@
-export {}
+export { FestivalMap } from './FestivalMap'
