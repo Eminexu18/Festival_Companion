@@ -1,5 +1,5 @@
 // web/src/dev/DevB.tsx
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { Zone, ZoneId, CrowdState, Route, Artist, Stage, Player } from '@shared/types'
 import zonesData from '../../../data/zones.json'
 import artistsData from '../../../data/artists.json'
@@ -7,6 +7,8 @@ import stagesData from '../../../data/stages.json'
 import { FestivalMap } from '../features/map'
 import { ProgramView } from '../features/program'
 import { RecommendationsView } from '../features/recommendations'
+import { NotificationsDemoPanel, ToastList } from '../features/notifications'
+import type { FestivalNotification } from '../features/notifications'
 
 const zones = zonesData as Zone[]
 const artists = artistsData as Artist[]
@@ -93,7 +95,7 @@ function CrowdControls({ crowd, onChange }: { crowd: CrowdState; onChange: (c: C
   )
 }
 
-type Tab = 'map' | 'program' | 'recs'
+type Tab = 'map' | 'program' | 'recs' | 'notif'
 
 export default function DevB() {
   const [tab, setTab] = useState<Tab>('map')
@@ -106,10 +108,24 @@ export default function DevB() {
   const [crowd, setCrowd] = useState<CrowdState>(mockCrowd)
   const [prefs, setPrefs] = useState<Pick<Player, 'genres'>>({ genres: [] })
 
+  // Etapa 5: toast-uri la nivelul de sus (vizibile pe orice tab)
+  const [toasts, setToasts] = useState<FestivalNotification[]>([])
+  const pushToasts = useCallback((list: FestivalNotification[]) => {
+    setToasts((prev) => {
+      const ids = new Set(list.map((n) => n.id))
+      return [...prev.filter((p) => !ids.has(p.id)), ...list].slice(-5) // max 5 pe ecran
+    })
+  }, [])
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((n) => n.id !== id))
+  }, [])
+
   const tabBtn = (t: Tab) => `px-4 py-2 border-b-2 ${tab === t ? 'border-blue-600 font-semibold' : 'border-transparent'}`
 
   return (
     <div className="space-y-3 p-4">
+      <ToastList notifications={toasts} onDismiss={dismissToast} />
+
       <h1 className="text-xl font-bold">Dev B</h1>
       <div className="flex gap-2 border-b">
         <button className={tabBtn('map')} onClick={() => setTab('map')}>
@@ -120,6 +136,9 @@ export default function DevB() {
         </button>
         <button className={tabBtn('recs')} onClick={() => setTab('recs')}>
           Recomandări
+        </button>
+        <button className={tabBtn('notif')} onClick={() => setTab('notif')}>
+          Notificări
         </button>
       </div>
 
@@ -147,6 +166,11 @@ export default function DevB() {
           />
         </div>
       )}
+
+      {/* Mereu montat (doar ascuns) ca ceasul să meargă și pe alte tab-uri */}
+      <div className={tab === 'notif' ? '' : 'hidden'}>
+        <NotificationsDemoPanel artists={artists} stages={stages} onNotify={pushToasts} />
+      </div>
     </div>
   )
 }
