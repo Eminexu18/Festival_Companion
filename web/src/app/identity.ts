@@ -39,3 +39,7 @@ export function getSavedFriends(): string[] {
   }
 }
 export const saveFriends = (list: string[]) => write('fc_friends', JSON.stringify(list))
+
+// Zona aleasă rămâne după reîncărcare.
+export const getSavedZone = () => read('fc_zone') || null
+export const saveZone = (z: string | null) => write('fc_zone', z ?? '')

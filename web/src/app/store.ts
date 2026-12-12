@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { CrowdState, Player, ProfileState, ZoneId } from '@shared/types'
 import type { FestivalNotification } from '../features/notifications'
+import { saveZone } from './identity'
 
 export const initialPlayer: Player = {
   id: 'me',
@@ -63,7 +64,10 @@ export const useAppStore = create<AppState>()((set) => ({
   setSimPaused: (simPaused) => set({ simPaused }),
   setRoute: (routeFrom, routeTo) => set({ routeFrom, routeTo }),
   setConnected: (connected) => set({ connected }),
-  setMyZone: (myZone) => set({ myZone }),
+  setMyZone: (myZone) => {
+    saveZone(myZone)
+    set({ myZone })
+  },
   setProgramTab: (programTab) => set({ programTab }),
   setAlarmLead: (alarmLead) => set({ alarmLead }),
   setProfile: (profile) => set({ profile }),

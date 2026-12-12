@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import AlarmsHost from './AlarmsHost'
 import DemoButton from './DemoButton'
@@ -6,6 +7,8 @@ import WelcomeModal from './WelcomeModal'
 import { zones } from './zones'
 import { useCrowdSimulation } from './useCrowd'
 import { useProfileSync } from './useProfile'
+import { getSavedZone } from './identity'
+import { useAppStore } from './store'
 
 const tabs = [
   { to: '/', label: 'Hartă', end: true },
@@ -17,6 +20,14 @@ const tabs = [
 export default function Layout() {
   useCrowdSimulation(zones)
   useProfileSync()
+
+  // Zona aleasă anterior se reia după reîncărcare (dacă mai există în zones.json).
+  useEffect(() => {
+    const z = getSavedZone()
+    if (z && zones.some((x) => x.id === z) && !useAppStore.getState().myZone) {
+      useAppStore.setState({ myZone: z })
+    }
+  }, [])
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">

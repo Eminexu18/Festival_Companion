@@ -18,7 +18,8 @@ export default function ProfileScreen() {
   const profile = useAppStore((s) => s.profile)
   const connected = useAppStore((s) => s.connected)
   const myZone = useAppStore((s) => s.myZone)
-  const setRoute = useAppStore((s) => s.setRoute)
+  const setMyZone = useAppStore((s) => s.setMyZone)
+  const setMapTarget = useAppStore((s) => s.setMapTarget)
 
   const code = getMyCode()
   const [name, setName] = useState(getMyName())
@@ -69,9 +70,15 @@ export default function ProfileScreen() {
     setToCode('')
   }
 
+  // Zona mea: se păstrează în store (și pe telefon) și se raportează serverului.
+  const chooseZone = (id: string) => {
+    setMyZone(id || null)
+    if (id && connected) socket.emit('presence:report', id)
+  }
+
+  // „Găsește”: harta deschide cardul „Spre …” cu traseul către prieten și butonul de navigare.
   const find = (zoneId: string) => {
-    if (!myZone) return
-    setRoute(myZone, zoneId)
+    setMapTarget({ zoneId, n: Date.now() })
     navigate('/')
   }
 
@@ -196,11 +203,26 @@ export default function ProfileScreen() {
 
       <div className={card}>
         <div className="mb-2 text-sm text-slate-400">Prieteni</div>
+
+        <label className="mb-3 flex items-center gap-2 text-sm">
+          <span className="text-slate-300">Sunt aici:</span>
+          <select
+            className="rounded bg-slate-800 p-2"
+            value={myZone ?? ''}
+            onChange={(e) => chooseZone(e.target.value)}
+          >
+            <option value="">— alege zona —</option>
+            {zones.map((z) => (
+              <option key={z.id} value={z.id}>
+                {z.name}
+              </option>
+            ))}
+          </select>
+        </label>
         {!myZone && (
-          <p className="mb-2 text-xs text-amber-300">
-            Alege zona la „Sunt aici" pe Hartă, ca să poți calcula rute către prieteni.
-          </p>
+          <p className="mb-2 text-xs text-amber-300">Fără zonă aleasă, traseul pleacă de la intrare.</p>
         )}
+
         {!profile || profile.friends.length === 0 ? (
           <p className="text-sm text-slate-400">Încă nu ai prieteni adăugați.</p>
         ) : (
@@ -213,11 +235,11 @@ export default function ProfileScreen() {
                     {f.name}
                   </div>
                   <div className="text-sm text-slate-400">
-                    {f.zoneId ? zoneName(f.zoneId) : 'Locația nu este partajată'}
+                    {f.zoneId ? zoneName(f.zoneId) : 'Nu își arată locația'}
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button className={btn} disabled={!myZone || !f.zoneId} onClick={() => f.zoneId && find(f.zoneId)}>
+                  <button className={btn} disabled={!f.zoneId} onClick={() => f.zoneId && find(f.zoneId)}>
                     Găsește
                   </button>
                   <button className={btn} onClick={() => socket.emit('friends:remove', f.code)}>
