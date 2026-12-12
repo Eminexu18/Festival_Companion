@@ -1,16 +1,15 @@
 [
   {
     "id": "c1",
-    "title": "Main Stage Explorer",
+    "title": "Main Stage",
     "description": "Vizitează Main Stage.",
-    "type": "visit_stage",
+    "type": "visit_zone",
     "zoneId": "main-stage",
-    "stageId": "scena-aurora",
     "xp": 50
   },
   {
     "id": "c2",
-    "title": "Urban Adventure",
+    "title": "Urban Stage",
     "description": "Explorează Urban Stage.",
     "type": "visit_zone",
     "zoneId": "urban-stage",
@@ -18,34 +17,34 @@
   },
   {
     "id": "c3",
-    "title": "Jazz Discovery",
-    "description": "Descoperă un artist de jazz.",
-    "type": "discover_genre",
-    "zoneId": "chill-lounge",
-    "stageId": "scena-lac",
+    "title": "Electro Arena",
+    "description": "Explorează Electro Arena.",
+    "type": "visit_zone",
+    "zoneId": "electro-arena",
     "xp": 60
   },
   {
     "id": "c4",
-    "title": "Chill Lounge Explorer",
-    "description": "Vizitează Chill Lounge.",
-    "type": "visit_stage",
+    "title": "Chill & Lounge",
+    "description": "Descoperă zona de relaxare.",
+    "type": "visit_zone",
     "zoneId": "chill-lounge",
-    "stageId": "scena-lac",
     "xp": 50
   },
   {
     "id": "c5",
-    "title": "Smart Festival",
-    "description": "Evită zonele aglomerate.",
-    "type": "avoid_crowd",
+    "title": "Centru comercial",
+    "description": "Explorează centrul comercial.",
+    "type": "visit_zone",
+    "zoneId": "food-court",
     "xp": 30
   },
   {
     "id": "c6",
-    "title": "Festival Together",
-    "description": "Adu un prieten.",
-    "type": "bring_friend",
-    "xp": 70
+    "title": "Entrance",
+    "description": "Vizitează intrarea festivalului.",
+    "type": "visit_zone",
+    "zoneId": "entrance",
+    "xp": 20
   }
 ]

@@ -7,6 +7,7 @@ import WelcomeModal from './WelcomeModal'
 import { zones } from './zones'
 import { useCrowdSimulation } from './useCrowd'
 import { useProfileSync } from './useProfile'
+import { useAutoChallenges } from './useAutoChallenges'
 import { getSavedZone } from './identity'
 import { useAppStore } from './store'
 
@@ -20,6 +21,7 @@ const tabs = [
 export default function Layout() {
   useCrowdSimulation(zones)
   useProfileSync()
+  useAutoChallenges()
 
   // Zona aleasă anterior se reia după reîncărcare (dacă mai există în zones.json).
   useEffect(() => {
