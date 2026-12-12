@@ -3,7 +3,12 @@ import { blockZone, createInitialCrowd } from '@shared/simulation'
 import { initialPlayer, useAppStore } from './store'
 
 // AJUSTEAZĂ id-urile după zones.json: intrarea, destinația, zona care se aglomerează (scena principală), zona liberă.
-export const DEMO = { from: 'z1', to: 'z4', hot: 'z2', free: 'z5' }
+export const DEMO = {
+  from: 'poarta',
+  to: 'dealul-ecoului',
+  hot: 'aleea-gusturilor',
+  free: 'padurea-felinarelor',
+}
 
 export const isDemo = () => new URLSearchParams(window.location.search).has('demo')
 
@@ -38,6 +43,7 @@ export function runDemo(zones: Zone[]) {
   const calm = createInitialCrowd(zones)
   Object.keys(calm.levels).forEach((id) => {
     calm.levels[id] = 0.3
+    calm.levels[DEMO.free] = 0.9
   })
   store.setCrowd(calm)
 

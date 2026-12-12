@@ -17,12 +17,16 @@ interface AppState {
   simPaused: boolean
   routeFrom: ZoneId
   routeTo: ZoneId
+  connected: boolean
+  myZone: ZoneId | null
   setCrowd: (crowd: CrowdState) => void
   setPlayer: (player: Player) => void
   pushNotification: (n: AppNotification) => void
   dismissNotification: (id: string) => void
   setSimPaused: (paused: boolean) => void
   setRoute: (from: ZoneId, to: ZoneId) => void
+  setConnected: (connected: boolean) => void
+  setMyZone: (zone: ZoneId | null) => void
 }
 
 export const useAppStore = create<AppState>()((set) => ({
@@ -30,8 +34,10 @@ export const useAppStore = create<AppState>()((set) => ({
   player: initialPlayer,
   notifications: [],
   simPaused: false,
-  routeFrom: 'z1',
-  routeTo: 'z4',
+  routeFrom: 'poarta',
+  routeTo: 'dealul-ecoului',
+  connected: false,
+  myZone: null,
   setCrowd: (crowd) => set({ crowd }),
   setPlayer: (player) => set({ player }),
   pushNotification: (n) => set((s) => ({ notifications: [...s.notifications, n] })),
@@ -39,4 +45,6 @@ export const useAppStore = create<AppState>()((set) => ({
     set((s) => ({ notifications: s.notifications.filter((n) => n.id !== id) })),
   setSimPaused: (simPaused) => set({ simPaused }),
   setRoute: (routeFrom, routeTo) => set({ routeFrom, routeTo }),
+  setConnected: (connected) => set({ connected }),
+  setMyZone: (myZone) => set({ myZone }),
 }))

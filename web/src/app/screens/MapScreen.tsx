@@ -1,64 +1,54 @@
+import { useMemo } from 'react'
 import { useAppStore } from '../store'
-import { mockZones } from '../mockZones'
-import { useCrowdSimulation } from '../useCrowd'
+import { zones } from '../zones'
 import { findRoute } from '@shared/routing'
 import { blockZone, unblockZone } from '@shared/simulation'
+import ImHere from '../ImHere'
+import { socket } from '../socket'
+import { FestivalMap } from '../../features/map'
 
-const name = (id: string) => mockZones.find((z) => z.id === id)?.name ?? id
+const name = (id: string) => zones.find((z) => z.id === id)?.name ?? id
 
 export default function MapScreen() {
-  useCrowdSimulation(mockZones)
   const crowd = useAppStore((s) => s.crowd)
   const setCrowd = useAppStore((s) => s.setCrowd)
   const routeFrom = useAppStore((s) => s.routeFrom)
   const routeTo = useAppStore((s) => s.routeTo)
   const setRoute = useAppStore((s) => s.setRoute)
+  const connected = useAppStore((s) => s.connected)
 
-  const route = findRoute(routeFrom, routeTo, mockZones, crowd)
+  const route = useMemo(
+    () => findRoute(routeFrom, routeTo, zones, crowd),
+    [routeFrom, routeTo, crowd],
+  )
+
+  // Temporar, pentru test: clic pe o zonă o blochează sau o deblochează.
+  // Cu serverul conectat, comanda merge la server și se vede pe toate dispozitivele.
+  const toggleBlock = (id: string) => {
+    const blocked = crowd.blocked.includes(id)
+    if (connected) socket.emit(blocked ? 'crowd:unblock' : 'crowd:block', id)
+    else setCrowd(blocked ? unblockZone(crowd, id) : blockZone(crowd, id))
+  }
 
   return (
     <section className="p-4">
-      <h1 className="text-xl font-bold">Hartă (test simulare și rutare)</h1>
+      <h1 className="text-xl font-bold">Hartă</h1>
+      <div className="mt-3">
+        <ImHere />
+      </div>
 
-      <ul className="mt-4 space-y-3">
-        {mockZones.map((z) => {
-          const level = crowd.levels[z.id] ?? 0
-          const blocked = crowd.blocked.includes(z.id)
-          return (
-            <li key={z.id}>
-              <div className="flex items-center justify-between text-sm">
-                <span>
-                  {z.name} {blocked && '(blocată)'}
-                </span>
-                <span className="flex items-center gap-2">
-                  {Math.round(level * 100)}%
-                  <button
-                    className="rounded bg-slate-700 px-2 py-1 text-xs"
-                    onClick={() => setCrowd(blocked ? unblockZone(crowd, z.id) : blockZone(crowd, z.id))}
-                  >
-                    {blocked ? 'Deblochează' : 'Blochează'}
-                  </button>
-                </span>
-              </div>
-              <div className="h-2 rounded bg-slate-800">
-                <div
-                  className={`h-2 rounded ${blocked ? 'bg-red-500' : 'bg-emerald-500'}`}
-                  style={{ width: `${level * 100}%` }}
-                />
-              </div>
-            </li>
-          )
-        })}
-      </ul>
-
-      <div className="mt-6 flex gap-2 text-sm">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         <select className="rounded bg-slate-800 p-2" value={routeFrom} onChange={(e) => setRoute(e.target.value, routeTo)}>
-          {mockZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+          {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
         </select>
-        <span className="self-center">→</span>
+        <span>→</span>
         <select className="rounded bg-slate-800 p-2" value={routeTo} onChange={(e) => setRoute(routeFrom, e.target.value)}>
-          {mockZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+          {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
         </select>
+      </div>
+
+      <div className="mt-3">
+        <FestivalMap zones={zones} crowd={crowd} route={route} onZoneClick={toggleBlock} />
       </div>
 
       <p className="mt-3 text-sm text-slate-300">
