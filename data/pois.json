@@ -4,109 +4,76 @@
     "name": "Stand Merch Oficial",
     "type": "shop",
     "zoneId": "food-court",
-    "position": {
-      "x": 392,
-      "y": 88
-    }
+    "position": { "x": 392, "y": 88 }
   },
   {
     "id": "festival-essentials-2",
     "name": "Festival Essentials",
     "type": "shop",
     "zoneId": "entrance",
-    "position": {
-      "x": 246,
-      "y": 442
-    }
+    "position": { "x": 246, "y": 442 }
   },
   {
     "id": "vinyl-gadgets-shop-3",
     "name": "Vinyl & Gadgets Shop",
     "type": "shop",
     "zoneId": "urban-stage",
-    "position": {
-      "x": 738,
-      "y": 481
-    }
+    "position": { "x": 738, "y": 481 }
   },
   {
     "id": "burger-street-food-4",
     "name": "Burger & Street Food",
-    "type": "shop",
+    "type": "food",
     "zoneId": "food-court",
-    "position": {
-      "x": 537,
-      "y": 111
-    }
+    "position": { "x": 537, "y": 111 }
   },
   {
     "id": "pizza-craft-bar-5",
     "name": "Pizza & Craft Bar",
-    "type": "shop",
+    "type": "food",
     "zoneId": "food-court",
-    "position": {
-      "x": 648,
-      "y": 219
-    }
+    "position": { "x": 648, "y": 219 }
   },
   {
     "id": "coffee-drinks-6",
     "name": "Coffee & Drinks",
-    "type": "shop",
+    "type": "food",
     "zoneId": "chill-lounge",
-    "position": {
-      "x": 580,
-      "y": 368
-    }
+    "position": { "x": 580, "y": 430 }
   },
   {
     "id": "punct-prim-ajutor-7",
     "name": "Punct Prim Ajutor",
     "type": "medical",
-    "zoneId": "chill-lounge",
-    "position": {
-      "x": 294,
-      "y": 508
-    }
+    "zoneId": "medical-center",
+    "position": { "x": 294, "y": 508 }
   },
   {
     "id": "info-bratari-8",
     "name": "Info & Brățări",
     "type": "info",
     "zoneId": "entrance",
-    "position": {
-      "x": 128,
-      "y": 464
-    }
+    "position": { "x": 128, "y": 464 }
   },
   {
     "id": "toalete-9",
     "name": "Toalete",
     "type": "toilet",
-    "zoneId": "electro-arena",
-    "position": {
-      "x": 91,
-      "y": 233
-    }
+    "zoneId": "main-stage",
+    "position": { "x": 145, "y": 210 }
   },
   {
     "id": "toalete-10",
     "name": "Toalete",
     "type": "toilet",
     "zoneId": "electro-arena",
-    "position": {
-      "x": 764,
-      "y": 73
-    }
+    "position": { "x": 764, "y": 73 }
   },
   {
     "id": "statie-incarcare-11",
     "name": "Stație Încărcare",
     "type": "charging",
     "zoneId": "chill-lounge",
-    "position": {
-      "x": 392,
-      "y": 512
-    }
+    "position": { "x": 392, "y": 512 }
   }
 ]
