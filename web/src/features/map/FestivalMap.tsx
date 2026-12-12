@@ -4,6 +4,8 @@ import 'leaflet/dist/leaflet.css'
 import './festivalMap.css'
 import type { CrowdState, FriendInfo, Point, Poi, PoiType, RoadEdge, Zone, ZoneId } from '@shared/types'
 import { findRoute } from '@shared/routing'
+import { BAND_COLOR, crowdBand } from '@shared/crowd'
+import type { CrowdBand } from '@shared/crowd'
 import {
   MAP_H,
   MAP_W,
@@ -24,6 +26,7 @@ const DEFAULT_START: ZoneId = 'entrance'
 
 type Destination = { kind: 'zone'; zoneId: ZoneId } | { kind: 'poi'; poi: Poi }
 type PoiFilter = PoiType | 'all'
+type Seg = { points: Point[]; band: CrowdBand }
 
 const POI_STYLE: Record<PoiType, { emoji: string; color: string; label: string }> = {
   food: { emoji: '🍔', color: '#f97316', label: 'Food' },
@@ -57,6 +60,33 @@ function ensureHatchPattern(map: L.Map) {
   svg.insertBefore(defs, svg.firstChild)
 }
 
+// Segmentele rutei, fiecare cu culoarea aglomerației lui (cea mai aglomerată dintre cele două zone legate).
+function buildSegments(path: ZoneId[], roads: RoadEdge[], zoneById: Map<ZoneId, Zone>, crowd: CrowdState): Seg[] {
+  const out: Seg[] = []
+  for (let i = 0; i < path.length - 1; i++) {
+    const a = path[i]
+    const b = path[i + 1]
+    const za = zoneById.get(a)
+    const zb = zoneById.get(b)
+    if (!za || !zb) continue
+    let points: Point[] = [za.center, zb.center]
+    for (const r of roads) {
+      if (r.points.length < 2) continue
+      if (r.from === a && r.to === b) {
+        points = r.points
+        break
+      }
+      if (r.from === b && r.to === a) {
+        points = [...r.points].reverse()
+        break
+      }
+    }
+    const level = Math.max(crowd.levels[a] ?? 0, crowd.levels[b] ?? 0)
+    out.push({ points, band: crowdBand(level, false) })
+  }
+  return out
+}
+
 export interface FestivalMapProps {
   zones: Zone[]
   roads: RoadEdge[]
@@ -66,6 +96,8 @@ export interface FestivalMapProps {
   friends?: FriendInfo[]
   onArrive?: (zoneId: ZoneId) => void // la finalul navigării
   onToggleBlock?: (zoneId: ZoneId) => void // opțional: buton de test în card
+  requestedDestination?: { zoneId: ZoneId; n: number } | null // cerută din afară (ex. „Modul demo”)
+  onRequestHandled?: () => void
   className?: string // înălțimea hărții (ex: "h-[70vh]")
 }
 
@@ -78,6 +110,8 @@ export function FestivalMap({
   friends = [],
   onArrive,
   onToggleBlock,
+  requestedDestination,
+  onRequestHandled,
   className = 'h-[70vh] min-h-[420px]',
 }: FestivalMapProps) {
   const divRef = useRef<HTMLDivElement>(null)
@@ -93,6 +127,7 @@ export function FestivalMap({
   const [destination, setDestination] = useState<Destination | null>(null)
   const [filter, setFilter] = useState<PoiFilter>('all')
   const [navPoints, setNavPoints] = useState<Point[] | null>(null)
+  const [navSegs, setNavSegs] = useState<Seg[] | null>(null)
   const [progress, setProgress] = useState(0)
   const [arrived, setArrived] = useState<{ zoneId: ZoneId; point: Point } | null>(null)
   const [notice, setNotice] = useState('')
@@ -133,15 +168,41 @@ export function FestivalMap({
     return pts
   }, [route, destination, roads, zones, userPoint])
 
+  // Aceleași puncte, dar pe segmente colorate după aglomerație
+  const routeSegments = useMemo<Seg[]>(() => {
+    if (!route || !destination) return []
+    const segs = buildSegments(route.path, roads, zoneById, crowd)
+    if (segs.length === 0) return segs
+    const out = [...segs]
+    const firstPt = out[0].points[0]
+    if (userPoint && (firstPt.x !== userPoint.x || firstPt.y !== userPoint.y)) {
+      out.unshift({ points: [userPoint, firstPt], band: out[0].band })
+    }
+    if (destination.kind === 'poi') {
+      const last = out[out.length - 1]
+      out.push({ points: [last.points[last.points.length - 1], destination.poi.position], band: last.band })
+    }
+    return out
+  }, [route, destination, roads, zoneById, crowd, userPoint])
+
   const displayPoints = navPoints ?? routePoints
+  const drawSegs = navSegs ?? routeSegments
   const estimate = walkingEstimate(polylineLength(displayPoints))
 
   const goTo = useCallback((d: Destination) => {
     setNavPoints(null)
+    setNavSegs(null)
     setProgress(0)
     setDestination(d)
     setSelectedZone(null)
   }, [])
+
+  // Destinație cerută din afară (de exemplu de „Modul demo”)
+  useEffect(() => {
+    if (!requestedDestination) return
+    goTo({ kind: 'zone', zoneId: requestedDestination.zoneId })
+    onRequestHandled?.()
+  }, [requestedDestination, goTo, onRequestHandled])
 
   // ---- Harta: o singură dată ----
   useEffect(() => {
@@ -295,22 +356,27 @@ export function FestivalMap({
     })
   }, [friends, zoneById])
 
-  // ---- Ruta (contur + linie albastră + flux animat) ----
+  // ---- Ruta: segmente colorate după aglomerație (contur închis + culoare + flux animat) ----
   useEffect(() => {
     const layer = routeLayerRef.current
     if (!layer) return
     layer.clearLayers()
     doneLineRef.current = null
-    if (displayPoints.length < 2) return
+    if (drawSegs.length === 0) return
 
-    const latlngs = displayPoints.map(toLatLng)
     const base = { pane: 'fc-route', interactive: false, lineCap: 'round', lineJoin: 'round' } as const
-    L.polyline(latlngs, { ...base, color: '#1a56db', weight: 11, opacity: 0.95 }).addTo(layer)
-    L.polyline(latlngs, { ...base, color: '#4285f4', weight: 7, opacity: 1 }).addTo(layer)
-    L.polyline(latlngs, { ...base, color: '#ffffff', weight: 3, opacity: 0.8, className: 'fc-route-flow' }).addTo(layer)
-    doneLineRef.current = L.polyline([], { ...base, color: '#94a3b8', weight: 7, opacity: 1 }).addTo(layer)
-    L.marker(latlngs[latlngs.length - 1], { icon: DEST_ICON, interactive: false, keyboard: false }).addTo(layer)
-  }, [displayPoints])
+    // Mai întâi toate contururile, apoi culorile, ca un contur să nu acopere segmentul vecin.
+    drawSegs.forEach((s) =>
+      L.polyline(s.points.map(toLatLng), { ...base, color: '#0f172a', weight: 12, opacity: 0.75 }).addTo(layer),
+    )
+    drawSegs.forEach((s) =>
+      L.polyline(s.points.map(toLatLng), { ...base, color: BAND_COLOR[s.band], weight: 8, opacity: 1 }).addTo(layer),
+    )
+    const all = drawSegs.flatMap((s) => s.points).map(toLatLng)
+    L.polyline(all, { ...base, color: '#ffffff', weight: 2, opacity: 0.75, className: 'fc-route-flow' }).addTo(layer)
+    doneLineRef.current = L.polyline([], { ...base, color: '#94a3b8', weight: 8, opacity: 1 }).addTo(layer)
+    L.marker(all[all.length - 1], { icon: DEST_ICON, interactive: false, keyboard: false }).addTo(layer)
+  }, [drawSegs])
 
   // Încadrează ruta când se alege o destinație nouă
   const routePointsRef = useRef(routePoints)
@@ -339,6 +405,7 @@ export function FestivalMap({
       if (destZoneId && end) setArrived({ zoneId: destZoneId, point: end })
       setNotice(`Ai ajuns: ${destLabel} 🎉`)
       setNavPoints(null)
+      setNavSegs(null)
       setProgress(0)
       setDestination(null)
       if (destZoneId) onArrive?.(destZoneId)
@@ -379,10 +446,12 @@ export function FestivalMap({
     if (routePoints.length < 2) return
     setSelectedZone(null)
     setProgress(0)
+    setNavSegs(routeSegments)
     setNavPoints(routePoints)
   }
   const stopNav = () => {
     setNavPoints(null)
+    setNavSegs(null)
     setProgress(0)
     doneLineRef.current?.setLatLngs([])
   }
@@ -442,6 +511,22 @@ export function FestivalMap({
             📍 Tu: {displayName(zoneById.get(startZone)?.name ?? startZone)}
             {!userZone && <span className="text-slate-400"> (alege „Sunt aici”)</span>}
           </button>
+        )}
+        {drawSegs.length > 0 && (
+          <div className="pointer-events-none flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-slate-900/85 px-2.5 py-1.5 text-[11px] text-slate-200 shadow-md">
+            {(
+              [
+                ['free', 'Liber'],
+                ['busy', 'Aglomerat'],
+                ['full', 'Foarte aglomerat'],
+              ] as [CrowdBand, string][]
+            ).map(([band, label]) => (
+              <span key={band} className="flex items-center gap-1">
+                <i className="inline-block h-1.5 w-4 rounded" style={{ background: BAND_COLOR[band] }} />
+                {label}
+              </span>
+            ))}
+          </div>
         )}
       </div>
 

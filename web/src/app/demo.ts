@@ -60,6 +60,8 @@ export function runDemo(zones: Zone[]) {
   store.setSimPaused(true)
   store.setPlayer({ ...initialPlayer, genres: store.player.genres })
   store.setRoute(DEMO.from, DEMO.to)
+  store.setMyZone(DEMO.from)
+  store.setMapTarget({ zoneId: DEMO.to, n: Date.now() })
 
   const calm = createInitialCrowd(zones)
   Object.keys(calm.levels).forEach((id) => {

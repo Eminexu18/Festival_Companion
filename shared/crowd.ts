@@ -42,6 +42,7 @@ export function aggregateCrowd(
 
   return { levels, blocked: previous.blocked, counts }
 }
+
 // ---------- Starea drumurilor, pentru colorarea hărții ----------
 export type CrowdBand = 'free' | 'busy' | 'full' | 'blocked'
 

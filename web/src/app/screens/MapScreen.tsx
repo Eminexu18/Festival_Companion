@@ -20,6 +20,9 @@ export default function MapScreen() {
   const myZone = useAppStore((s) => s.myZone)
   const setMyZone = useAppStore((s) => s.setMyZone)
   const friends = useAppStore((s) => s.profile?.friends) ?? NO_FRIENDS
+  const mapTarget = useAppStore((s) => s.mapTarget)
+  const setMapTarget = useAppStore((s) => s.setMapTarget)
+  const clearTarget = useCallback(() => setMapTarget(null), [setMapTarget])
 
   // Test organizator: blochează / deblochează zona din cardul ei.
   // Cu serverul conectat, comanda merge la server și se vede pe toate dispozitivele.
@@ -54,6 +57,8 @@ export default function MapScreen() {
         friends={friends}
         onArrive={arrive}
         onToggleBlock={toggleBlock}
+        requestedDestination={mapTarget}
+        onRequestHandled={clearTarget}
         className="h-[65vh] min-h-[420px]"
       />
       <p className="text-xs text-slate-400">

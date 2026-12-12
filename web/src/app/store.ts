@@ -25,6 +25,7 @@ interface AppState {
   programTab: ProgramTab
   alarmLead: number
   profile: ProfileState | null
+  mapTarget: { zoneId: ZoneId; n: number } | null
   setCrowd: (crowd: CrowdState) => void
   setPlayer: (player: Player) => void
   pushNotification: (n: FestivalNotification) => void
@@ -36,6 +37,7 @@ interface AppState {
   setProgramTab: (tab: ProgramTab) => void
   setAlarmLead: (minutes: number) => void
   setProfile: (profile: ProfileState | null) => void
+  setMapTarget: (t: { zoneId: ZoneId; n: number } | null) => void
 }
 
 export const useAppStore = create<AppState>()((set) => ({
@@ -43,13 +45,14 @@ export const useAppStore = create<AppState>()((set) => ({
   player: initialPlayer,
   notifications: [],
   simPaused: false,
-  routeFrom: 'poarta',
-  routeTo: 'dealul-ecoului',
+  routeFrom: 'entrance',
+  routeTo: 'electro-arena',
   connected: false,
   myZone: null,
   programTab: 'recomandari',
   alarmLead: 15,
   profile: null,
+  mapTarget: null,
   setCrowd: (crowd) => set({ crowd }),
   setPlayer: (player) => set({ player }),
   // Fără duplicate: aceeași notificare (același id) nu se adaugă de două ori.
@@ -64,4 +67,5 @@ export const useAppStore = create<AppState>()((set) => ({
   setProgramTab: (programTab) => set({ programTab }),
   setAlarmLead: (alarmLead) => set({ alarmLead }),
   setProfile: (profile) => set({ profile }),
+  setMapTarget: (mapTarget) => set({ mapTarget }),
 }))
