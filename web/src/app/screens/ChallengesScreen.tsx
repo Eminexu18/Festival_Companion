@@ -6,6 +6,7 @@ import {
   activeChallenges,
 } from '../../features/gamification'
 import { ShopView } from '../../features/shop'
+import SponsorBadge from '../SponsorBadge'
 import challengeData from '../../../../data/challenges.json'
 import shopData from '../../../../data/shop.json'
 
@@ -130,6 +131,7 @@ export default function ChallengesScreen() {
             >
               <div className="flex justify-between gap-3">
                 <h3 className="font-bold">
+                  {challenge.dynamic ? '⚡ ' : ''}
                   {challenge.title}
                 </h3>
 
@@ -137,6 +139,12 @@ export default function ChallengesScreen() {
                   +{challenge.xp} XP
                 </span>
               </div>
+
+              {challenge.sponsor && (
+                <div className="mt-2">
+                  <SponsorBadge name={challenge.sponsor} />
+                </div>
+              )}
 
               <p className="mt-2 text-sm text-slate-300">
                 {challenge.description}

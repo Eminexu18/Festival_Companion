@@ -5,6 +5,7 @@ import { socket } from '../socket'
 import { zones } from '../zones'
 import { getMyCode, getMyName, getShare, setMyName, setShare } from '../identity'
 import { register } from '../useProfile'
+import { useAuth } from '../../context/AuthContext'
 
 const zoneName = (id: string) => zones.find((z) => z.id === id)?.name ?? id
 
@@ -13,6 +14,7 @@ const btn = 'rounded-lg bg-slate-700 px-3 py-2 text-sm text-slate-100 hover:bg-s
 
 export default function ProfileScreen() {
   const navigate = useNavigate()
+  const { user, isGuest, logout } = useAuth()
   const player = useAppStore((s) => s.player)
   const setPlayer = useAppStore((s) => s.setPlayer)
   const profile = useAppStore((s) => s.profile)
@@ -82,9 +84,35 @@ export default function ProfileScreen() {
     navigate('/')
   }
 
+  // Ieșirea din cont: AuthGate din main.tsx arată singur ecranul de logare.
+  const signOut = async () => {
+    try {
+      await logout()
+    } finally {
+      navigate('/')
+    }
+  }
+
+  const accountLabel = isGuest ? 'Invitat (demo)' : user?.displayName || user?.email || 'Cont'
+
   return (
     <section className="space-y-4 p-4">
       <h1 className="text-xl font-bold">Profil</h1>
+
+      <div className={card}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 text-sm">
+            <div className="text-slate-400">Cont</div>
+            <div className="truncate font-semibold">{accountLabel}</div>
+            {!isGuest && user?.email && user.displayName && (
+              <div className="truncate text-xs text-slate-500">{user.email}</div>
+            )}
+          </div>
+          <button className={btn} onClick={() => void signOut()}>
+            {isGuest ? 'Ieși din modul demo' : 'Ieși din cont'}
+          </button>
+        </div>
+      </div>
 
       <div className={card}>
         <label className="text-sm text-slate-400" htmlFor="name">

@@ -16,6 +16,7 @@ export interface Stage { id: StageId; name: string; zoneId: ZoneId }
 
 export interface Artist {
   id: string
+  popularity?: number // 1 (local) ... 5 (headliner); dacă lipsește, se calculează din id
   name: string
   genre: string   // rock | pop | electronic | hiphop | folk | jazz
   stageId: StageId
@@ -25,6 +26,7 @@ export interface Artist {
 
 export interface Challenge {
   coins?: number // monede acordate la finalizare; dacă lipsește, = xp
+  sponsor?: string // nume FICTIV al sponsorului (fără mărci reale)
   id: string
   title: string
   description: string
@@ -32,7 +34,7 @@ export interface Challenge {
   zoneId?: ZoneId
   stageId?: StageId
   xp: number
-  dynamic?: boolean // true = bonus apărut din aglomerație
+  dynamic?: boolean // true = bonus apărut din aplicație
 }
 
 export interface Player {
