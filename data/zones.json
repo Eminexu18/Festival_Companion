@@ -1,0 +1,44 @@
+[
+  {
+    "id": "poiana-aurora",
+    "name": "Poiana Aurora",
+    "neighbors": ["aleea-gusturilor", "poarta"],
+    "center": { "x": 170, "y": 155 },
+    "polygon": [{ "x": 20, "y": 20 }, { "x": 320, "y": 20 }, { "x": 320, "y": 290 }, { "x": 20, "y": 290 }]
+  },
+  {
+    "id": "aleea-gusturilor",
+    "name": "Aleea Gusturilor",
+    "neighbors": ["poiana-aurora", "dealul-ecoului", "malul-lacului"],
+    "center": { "x": 500, "y": 155 },
+    "polygon": [{ "x": 350, "y": 20 }, { "x": 650, "y": 20 }, { "x": 650, "y": 290 }, { "x": 350, "y": 290 }]
+  },
+  {
+    "id": "dealul-ecoului",
+    "name": "Dealul Ecoului",
+    "neighbors": ["aleea-gusturilor", "padurea-felinarelor"],
+    "center": { "x": 830, "y": 155 },
+    "polygon": [{ "x": 680, "y": 20 }, { "x": 980, "y": 20 }, { "x": 980, "y": 290 }, { "x": 680, "y": 290 }]
+  },
+  {
+    "id": "poarta",
+    "name": "Poarta Festivalului",
+    "neighbors": ["poiana-aurora", "malul-lacului"],
+    "center": { "x": 170, "y": 445 },
+    "polygon": [{ "x": 20, "y": 310 }, { "x": 320, "y": 310 }, { "x": 320, "y": 580 }, { "x": 20, "y": 580 }]
+  },
+  {
+    "id": "malul-lacului",
+    "name": "Malul Lacului",
+    "neighbors": ["poarta", "aleea-gusturilor", "padurea-felinarelor"],
+    "center": { "x": 500, "y": 445 },
+    "polygon": [{ "x": 350, "y": 310 }, { "x": 650, "y": 310 }, { "x": 650, "y": 580 }, { "x": 350, "y": 580 }]
+  },
+  {
+    "id": "padurea-felinarelor",
+    "name": "Pădurea Felinarelor",
+    "neighbors": ["malul-lacului", "dealul-ecoului"],
+    "center": { "x": 830, "y": 445 },
+    "polygon": [{ "x": 680, "y": 310 }, { "x": 980, "y": 310 }, { "x": 980, "y": 580 }, { "x": 680, "y": 580 }]
+  }
+]

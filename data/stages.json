@@ -1,0 +1,6 @@
+[
+  { "id": "scena-aurora", "name": "Scena Aurora", "zoneId": "poiana-aurora" },
+  { "id": "scena-ecou", "name": "Scena Ecou", "zoneId": "dealul-ecoului" },
+  { "id": "scena-lac", "name": "Scena de pe Lac", "zoneId": "malul-lacului" },
+  { "id": "scena-felinar", "name": "Scena Felinar", "zoneId": "padurea-felinarelor" }
+]
