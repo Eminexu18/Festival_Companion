@@ -1,4 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import DemoButton from './DemoButton'
+import Toasts from './Toasts'
 
 const tabs = [
   { to: '/', label: 'Hartă', end: true },
@@ -10,6 +12,8 @@ const tabs = [
 export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+      <Toasts />
+      <DemoButton />
       <main className="flex-1 pb-16">
         <Outlet />
       </main>

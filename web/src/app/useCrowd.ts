@@ -3,7 +3,7 @@ import type { Zone } from '@shared/types'
 import { createInitialCrowd, stepCrowd } from '@shared/simulation'
 import { useAppStore } from './store'
 
-// Atenție: "zones" trebuie să fie o referință stabilă (constantă din modul, nu creată la fiecare randare).
+// "zones" trebuie să fie o referință stabilă (constantă din modul).
 export function useCrowdSimulation(zones: Zone[], intervalMs = 3000) {
   const setCrowd = useAppStore((s) => s.setCrowd)
 
@@ -12,6 +12,7 @@ export function useCrowdSimulation(zones: Zone[], intervalMs = 3000) {
     setCrowd(createInitialCrowd(zones))
     let tick = 0
     const id = setInterval(() => {
+      if (useAppStore.getState().simPaused) return // demo-ul controlează aglomerația
       tick += 1
       setCrowd(stepCrowd(useAppStore.getState().crowd, zones, tick))
     }, intervalMs)

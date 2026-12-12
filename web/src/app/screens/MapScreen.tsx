@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useAppStore } from '../store'
 import { mockZones } from '../mockZones'
 import { useCrowdSimulation } from '../useCrowd'
@@ -11,10 +10,11 @@ export default function MapScreen() {
   useCrowdSimulation(mockZones)
   const crowd = useAppStore((s) => s.crowd)
   const setCrowd = useAppStore((s) => s.setCrowd)
-  const [from, setFrom] = useState('z1')
-  const [to, setTo] = useState('z4')
+  const routeFrom = useAppStore((s) => s.routeFrom)
+  const routeTo = useAppStore((s) => s.routeTo)
+  const setRoute = useAppStore((s) => s.setRoute)
 
-  const route = findRoute(from, to, mockZones, crowd)
+  const route = findRoute(routeFrom, routeTo, mockZones, crowd)
 
   return (
     <section className="p-4">
@@ -52,11 +52,11 @@ export default function MapScreen() {
       </ul>
 
       <div className="mt-6 flex gap-2 text-sm">
-        <select className="rounded bg-slate-800 p-2" value={from} onChange={(e) => setFrom(e.target.value)}>
+        <select className="rounded bg-slate-800 p-2" value={routeFrom} onChange={(e) => setRoute(e.target.value, routeTo)}>
           {mockZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
         </select>
         <span className="self-center">→</span>
-        <select className="rounded bg-slate-800 p-2" value={to} onChange={(e) => setTo(e.target.value)}>
+        <select className="rounded bg-slate-800 p-2" value={routeTo} onChange={(e) => setRoute(routeFrom, e.target.value)}>
           {mockZones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
         </select>
       </div>
