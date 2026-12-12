@@ -1,46 +1,49 @@
-
-import type { Challenge, Player } from '@shared/types'
+import { useState } from 'react'
+import type { Challenge, Player, ShopItem } from '@shared/types'
 import { useAppStore } from '../store'
 import {
   awardXp,
   rankPlayers,
   activeChallenges,
 } from '../../features/gamification'
+import { ShopView } from '../../features/shop'
 import challengeData from '../../../../data/challenges.json'
+import shopData from '../../../../data/shop.json'
 
 const challenges: Challenge[] = challengeData
+const shopItems: ShopItem[] = shopData
 
 const demoPlayers: Player[] = [
-  {
-    id: 'p1',
-    name: 'Festival King',
-    xp: 250,
-    level: 3,
-    completedIds: [],
-    genres: [],
-  },
-  {
-    id: 'p2',
-    name: 'Explorer',
-    xp: 180,
-    level: 2,
-    completedIds: [],
-    genres: [],
-  },
-  {
-    id: 'p3',
-    name: 'Music Lover',
-    xp: 90,
-    level: 1,
-    completedIds: [],
-    genres: [],
-  },
+  { id: 'p1', name: 'Festival King', xp: 250, level: 3, completedIds: [], genres: [] },
+  { id: 'p2', name: 'Explorer', xp: 180, level: 2, completedIds: [], genres: [] },
+  { id: 'p3', name: 'Music Lover', xp: 90, level: 1, completedIds: [], genres: [] },
 ]
 
 export default function ChallengesScreen() {
+  const [view, setView] = useState<'provocari' | 'shop'>('provocari')
+
   const player = useAppStore((s) => s.player)
   const crowd = useAppStore((s) => s.crowd)
   const setPlayer = useAppStore((s) => s.setPlayer)
+
+  if (view === 'shop') {
+    return (
+      <section className="space-y-3 p-4">
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-bold">Shop</h1>
+          <button
+            type="button"
+            aria-label="Înapoi la provocări"
+            onClick={() => setView('provocari')}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-xl text-slate-100 hover:bg-slate-700"
+          >
+            ✕
+          </button>
+        </div>
+        <ShopView items={shopItems} player={player} onPlayerChange={setPlayer} />
+      </section>
+    )
+  }
 
   const active = activeChallenges(crowd, challenges)
   const ranking = rankPlayers([...demoPlayers, player])
@@ -52,50 +55,39 @@ export default function ChallengesScreen() {
   }
 
   return (
-    <section className="p-4 space-y-6">
-      <h1 className="text-2xl font-bold">
-        Festival Challenges
-      </h1>
-
-      <div className="rounded-2xl bg-slate-800 p-5 text-white">
-        <p className="text-sm text-slate-300">
-          Progresul tău
-        </p>
-
-        <div className="flex justify-between mt-2">
-          <h2 className="text-xl font-bold">
-            Nivel {player.level}
-          </h2>
-          <span className="text-yellow-400 font-bold">
-            {player.xp} XP
-          </span>
-        </div>
-
-        <div className="h-3 bg-slate-600 rounded-full mt-4">
-          <div
-            className="h-3 bg-violet-500 rounded-full"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-
-        <p className="text-sm mt-2">
-          {100 - progress} XP până la următorul nivel
-        </p>
+    <section className="space-y-6 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Festival Challenges</h1>
+        <button
+          type="button"
+          onClick={() => setView('shop')}
+          className="shrink-0 rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500"
+        >
+          🎁 Shop · 🪙 {player.coins ?? 0}
+        </button>
       </div>
 
-      <h2 className="text-xl font-bold">
-        Provocări
-      </h2>
+      <div className="rounded-2xl bg-slate-800 p-5 text-white">
+        <p className="text-sm text-slate-300">Progresul tău</p>
+
+        <div className="mt-2 flex justify-between">
+          <h2 className="text-xl font-bold">Nivel {player.level}</h2>
+          <span className="font-bold text-yellow-400">{player.xp} XP</span>
+        </div>
+
+        <div className="mt-4 h-3 rounded-full bg-slate-600">
+          <div className="h-3 rounded-full bg-violet-500" style={{ width: `${progress}%` }} />
+        </div>
+
+        <p className="mt-2 text-sm">{100 - progress} XP până la următorul nivel</p>
+      </div>
+
+      <h2 className="text-xl font-bold">Provocări</h2>
 
       <div className="grid gap-3">
         {challenges.map((challenge) => {
-          const completed = player.completedIds.includes(
-            challenge.id
-          )
-
-          const available = active.some(
-            (c) => c.id === challenge.id
-          )
+          const completed = player.completedIds.includes(challenge.id)
+          const available = active.some((c) => c.id === challenge.id)
 
           return (
             <article
@@ -103,17 +95,11 @@ export default function ChallengesScreen() {
               className="rounded-xl border border-slate-600 bg-slate-800 p-4 text-white"
             >
               <div className="flex justify-between gap-3">
-                <h3 className="font-bold">
-                  {challenge.title}
-                </h3>
-                <span className="text-yellow-400 font-bold">
-                  +{challenge.xp} XP
-                </span>
+                <h3 className="font-bold">{challenge.title}</h3>
+                <span className="font-bold text-yellow-400">+{challenge.xp} XP</span>
               </div>
 
-              <p className="text-sm text-slate-300 mt-2">
-                {challenge.description}
-              </p>
+              <p className="mt-2 text-sm text-slate-300">{challenge.description}</p>
 
               <button
                 disabled={completed || !available}
@@ -131,30 +117,21 @@ export default function ChallengesScreen() {
         })}
       </div>
 
-      <h2 className="text-xl font-bold">
-        Clasament
-      </h2>
-
-      <p className="text-sm text-slate-400">
-        Clasament demonstrativ
-      </p>
+      <h2 className="text-xl font-bold">Clasament</h2>
+      <p className="text-sm text-slate-400">Clasament demonstrativ</p>
 
       <div className="space-y-2">
         {ranking.map((p, index) => (
           <div
             key={p.id}
             className={`flex justify-between rounded-xl p-4 text-white ${
-              p.id === player.id
-                ? 'bg-violet-700'
-                : 'bg-slate-800'
+              p.id === player.id ? 'bg-violet-700' : 'bg-slate-800'
             }`}
           >
             <span>
               #{index + 1} {p.name}
             </span>
-            <span className="font-bold">
-              {p.xp} XP
-            </span>
+            <span className="font-bold">{p.xp} XP</span>
           </div>
         ))}
       </div>
