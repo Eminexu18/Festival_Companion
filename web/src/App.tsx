@@ -1,19 +1,24 @@
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import Layout from './app/Layout'
+import MapScreen from './app/screens/MapScreen'
+import ProgramScreen from './app/screens/ProgramScreen'
+import ChallengesScreen from './app/screens/ChallengesScreen'
+import ProfileScreen from './app/screens/ProfileScreen'
 import DevB from './dev/DevB'
 import DevC from './dev/DevC'
 
 export default function App() {
   return (
     <BrowserRouter>
-      <nav className="flex gap-4 border-b p-3">
-        <Link to="/">Acasă</Link>
-        <Link to="/dev/b">Dev B</Link>
-        <Link to="/dev/c">Dev C</Link>
-      </nav>
       <Routes>
-        <Route path="/" element={<div className="p-4">Festival Companion</div>} />
-        <Route path="/dev/b" element={<DevB />} />
-        <Route path="/dev/c" element={<DevC />} />
+        <Route element={<Layout />}>
+          <Route index element={<MapScreen />} />
+          <Route path="program" element={<ProgramScreen />} />
+          <Route path="provocari" element={<ChallengesScreen />} />
+          <Route path="profil" element={<ProfileScreen />} />
+          <Route path="dev/b" element={<DevB />} />
+          <Route path="dev/c" element={<DevC />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   )
