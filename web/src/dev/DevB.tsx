@@ -1,11 +1,12 @@
 // web/src/dev/DevB.tsx
 import { useMemo, useState } from 'react'
-import type { Zone, ZoneId, CrowdState, Route, Artist, Stage } from '@shared/types'
+import type { Zone, ZoneId, CrowdState, Route, Artist, Stage, Player } from '@shared/types'
 import zonesData from '../../../data/zones.json'
 import artistsData from '../../../data/artists.json'
 import stagesData from '../../../data/stages.json'
 import { FestivalMap } from '../features/map'
 import { ProgramView } from '../features/program'
+import { RecommendationsView } from '../features/recommendations'
 
 const zones = zonesData as Zone[]
 const artists = artistsData as Artist[]
@@ -27,7 +28,72 @@ function mockRoute(): Route | null {
   return { path, cost: path.length - 1 }
 }
 
-type Tab = 'map' | 'program'
+// Panou dev: schimbi rapid aglomerația zonei fiecărei scene
+const LEVELS: { label: string; value: number }[] = [
+  { label: 'Liber', value: 0.1 },
+  { label: 'Mediu', value: 0.5 },
+  { label: 'Plin', value: 0.9 },
+]
+
+function CrowdControls({ crowd, onChange }: { crowd: CrowdState; onChange: (c: CrowdState) => void }) {
+  // Click pe nivelul activ = deselectare (revine la valoarea inițială din mock)
+  const toggleLevel = (zoneId: ZoneId, value: number) => {
+    const isActive = crowd.levels[zoneId] === value
+    const next = isActive ? (mockCrowd.levels[zoneId] ?? 0) : value
+    onChange({ ...crowd, levels: { ...crowd.levels, [zoneId]: next } })
+  }
+  const toggleBlocked = (zoneId: ZoneId) =>
+    onChange({
+      ...crowd,
+      blocked: crowd.blocked.includes(zoneId) ? crowd.blocked.filter((z) => z !== zoneId) : [...crowd.blocked, zoneId],
+    })
+
+  return (
+    <div className="space-y-2 rounded-lg border bg-gray-50 p-3 text-sm">
+      <div className="flex items-center justify-between">
+        <span className="font-semibold">Mock aglomerație (dev)</span>
+        <button type="button" className="rounded border px-2 py-0.5" onClick={() => onChange(mockCrowd)}>
+          Reset
+        </button>
+      </div>
+      {stages.map((s) => {
+        const level = crowd.levels[s.zoneId] ?? 0
+        const blocked = crowd.blocked.includes(s.zoneId)
+        return (
+          <div key={s.id} className="flex flex-wrap items-center gap-2">
+            <span className="w-40 truncate">
+              {s.name} <span className="text-gray-500">({zones.find((z) => z.id === s.zoneId)?.name ?? s.zoneId})</span>
+            </span>
+            <span className="w-10 text-right tabular-nums">{Math.round(level * 100)}%</span>
+            {LEVELS.map((l) => {
+              const active = level === l.value
+              return (
+                <button
+                  key={l.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleLevel(s.zoneId, l.value)}
+                  className={`rounded border px-2 py-0.5 ${active ? 'bg-blue-600 text-white' : 'bg-white'}`}
+                >
+                  {l.label}
+                </button>
+              )
+            })}
+            <button
+              type="button"
+              onClick={() => toggleBlocked(s.zoneId)}
+              className={`rounded border px-2 py-0.5 ${blocked ? 'bg-gray-800 text-white' : 'bg-white'}`}
+            >
+              {blocked ? 'Blocată' : 'Blochează'}
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+type Tab = 'map' | 'program' | 'recs'
 
 export default function DevB() {
   const [tab, setTab] = useState<Tab>('map')
@@ -35,6 +101,10 @@ export default function DevB() {
   const [showRoute, setShowRoute] = useState(true)
   const route = useMemo(() => (showRoute ? mockRoute() : null), [showRoute])
   const name = zones.find((z) => z.id === selected)?.name
+
+  // Etapa 4: crowd editabil + preferințe
+  const [crowd, setCrowd] = useState<CrowdState>(mockCrowd)
+  const [prefs, setPrefs] = useState<Pick<Player, 'genres'>>({ genres: [] })
 
   const tabBtn = (t: Tab) => `px-4 py-2 border-b-2 ${tab === t ? 'border-blue-600 font-semibold' : 'border-transparent'}`
 
@@ -48,9 +118,12 @@ export default function DevB() {
         <button className={tabBtn('program')} onClick={() => setTab('program')}>
           Program
         </button>
+        <button className={tabBtn('recs')} onClick={() => setTab('recs')}>
+          Recomandări
+        </button>
       </div>
 
-      {tab === 'map' ? (
+      {tab === 'map' && (
         <div className="space-y-3">
           <button className="rounded bg-blue-600 px-3 py-1 text-white" onClick={() => setShowRoute((v) => !v)}>
             {showRoute ? 'Ascunde ruta' : 'Arată ruta'}
@@ -58,8 +131,21 @@ export default function DevB() {
           <FestivalMap zones={zones} crowd={mockCrowd} route={route} onZoneClick={setSelected} />
           <p>Zona selectată: {name ?? 'niciuna'}</p>
         </div>
-      ) : (
-        <ProgramView artists={artists} stages={stages} />
+      )}
+
+      {tab === 'program' && <ProgramView artists={artists} stages={stages} />}
+
+      {tab === 'recs' && (
+        <div className="space-y-4">
+          <CrowdControls crowd={crowd} onChange={setCrowd} />
+          <RecommendationsView
+            artists={artists}
+            stages={stages}
+            crowd={crowd}
+            prefs={prefs}
+            onPrefsChange={setPrefs}
+          />
+        </div>
       )}
     </div>
   )
