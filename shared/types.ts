@@ -46,6 +46,7 @@ export interface Player {
 export interface CrowdState {
   levels: Record<ZoneId, number> // 0 = gol, 1 = plin
   blocked: ZoneId[]              // zone blocate de organizator
+  counts?: Record<ZoneId, number> // persoane raportate pe zonă
 }
 
 export interface Route { path: ZoneId[]; cost: number }
@@ -58,3 +59,5 @@ export interface Friend { id: string; name: string; zoneId: ZoneId }
 
 // Semnături (A le implementează, B și C le folosesc)
 export type FindRoute = (from: ZoneId, to: ZoneId, zones: Zone[], crowd: CrowdState) => Route | null
+
+export interface Presence { userId: string; zoneId: ZoneId; at: number }
