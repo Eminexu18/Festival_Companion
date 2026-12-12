@@ -3,14 +3,26 @@ import { useAuth } from '../context/AuthContext'
 import { loadCloudProfile, saveCloudProfile } from '../lib/db'
 import { socket } from './socket'
 import { initialPlayer, useAppStore } from './store'
-import { getMyName, getPlayerTime, getSavedZone, loadPlayer, savePlayer, setActiveAccount } from './identity'
+import {
+  applySettings,
+  getLocalTime,
+  getMyName,
+  getSavedZone,
+  getSettings,
+  loadPlayer,
+  onSettingsChange,
+  savePlayer,
+  setActiveAccount,
+} from './identity'
 import { isDemo } from './demo'
 import { zones } from './zones'
 
 let lastAccount: string | null = null
 
+const validZone = (z: string | null) => (z && zones.some((x) => x.id === z) ? z : null)
+
 // Fiecare cont are profilul lui: progres, nume, zonă, prieteni și cod de prieten.
-// Progresul se salvează pe dispozitiv și, pentru conturile reale, în cloud (Firestore: users/{uid}).
+// Se salvează pe dispozitiv și, pentru conturile reale, în cloud (Firestore: users/{uid}), deci urmează contul.
 // Trebuie apelat primul în Layout, ca restul hook-urilor să citească deja contul corect.
 export function useAccountSync() {
   const { user, isGuest } = useAuth()
@@ -29,9 +41,8 @@ export function useAccountSync() {
     const local = persist ? loadPlayer() : null
     s.setPlayer(local ?? { ...initialPlayer, name: getMyName() })
 
-    const z = getSavedZone()
     useAppStore.setState({
-      myZone: z && zones.some((x) => x.id === z) ? z : null,
+      myZone: validZone(getSavedZone()),
       profile: null,
       notifications: [],
       mapTarget: null,
@@ -53,8 +64,8 @@ export function useAccountSync() {
     const doPush = () => {
       if (!cloudUid || !cloudReady) return
       pending = false
-      void saveCloudProfile(cloudUid, useAppStore.getState().player, Date.now()).catch((e) => {
-        console.warn('Salvarea în cloud a eșuat (progresul rămâne pe dispozitiv):', e)
+      void saveCloudProfile(cloudUid, useAppStore.getState().player, getSettings(), Date.now()).catch((e) => {
+        console.warn('Salvarea în cloud a eșuat (datele rămân pe dispozitiv):', e)
       })
     }
     const schedulePush = () => {
@@ -64,26 +75,36 @@ export function useAccountSync() {
       timer = window.setTimeout(doPush, 1500)
     }
 
-    const unsubscribe = useAppStore.subscribe((state, prev) => {
+    const unsubscribePlayer = useAppStore.subscribe((state, prev) => {
       if (state.player === prev.player) return
       savePlayer(state.player)
       schedulePush()
     })
+    const unsubscribeSettings = onSettingsChange(schedulePush)
 
     if (cloudUid) {
-      const localAt = getPlayerTime()
+      const localAt = getLocalTime()
       void loadCloudProfile(cloudUid)
         .then((cloud) => {
           if (cancelled) return
           const cloudWins = !!cloud && cloud.updatedAt > localAt
-          if (cloud && cloudWins) useAppStore.getState().setPlayer(cloud.player)
+          if (cloud && cloudWins) {
+            if (cloud.player) useAppStore.getState().setPlayer(cloud.player)
+            if (cloud.settings) {
+              applySettings(cloud.settings)
+              useAppStore.setState({ myZone: validZone(cloud.settings.zone), profile: null })
+              // Serverul își reia identitatea cu numele și prietenii din cont.
+              socket.disconnect()
+              socket.connect()
+            }
+          }
           cloudReady = true
           // Dacă varianta locală e mai nouă (sau cloud-ul e gol), o urcăm în cloud.
           if (!cloudWins) schedulePush()
         })
         .catch((e) => {
-          // Reguli nepublicate, fără internet etc.: rămânem pe progresul local.
-          console.warn('Citirea din cloud a eșuat (progresul rămâne pe dispozitiv):', e)
+          // Reguli nepublicate, fără internet etc.: rămânem pe datele locale.
+          console.warn('Citirea din cloud a eșuat (datele rămân pe dispozitiv):', e)
         })
     }
 
@@ -91,7 +112,8 @@ export function useAccountSync() {
       cancelled = true
       window.clearTimeout(timer)
       if (pending) doPush() // nu pierdem ultima modificare la ieșirea din cont
-      unsubscribe()
+      unsubscribePlayer()
+      unsubscribeSettings()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountId])

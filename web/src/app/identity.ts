@@ -1,4 +1,5 @@
 import type { Player } from '@shared/types'
+import type { Settings } from '../lib/db'
 
 const read = (k: string): string | null => {
   try {
@@ -26,6 +27,20 @@ export function setActiveAccount(id: string, name?: string) {
 export const getActiveAccount = () => account
 
 const key = (k: string) => `fc:${account}:${k}`
+
+// Orice modificare a setărilor din cont se anunță, ca să poată fi urcată în cloud.
+type Listener = () => void
+const listeners = new Set<Listener>()
+export const onSettingsChange = (fn: Listener) => {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+const touch = () => {
+  write(key('settings_at'), String(Date.now()))
+  listeners.forEach((f) => f())
+}
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // fără 0, 1, I, O
 
@@ -62,24 +77,50 @@ export function getMyCode(): string {
   return c
 }
 
-export const getMyName = () => read(key('name')) ?? defaultName
-export const setMyName = (n: string) => write(key('name'), n)
-export const getShare = () => read(key('share')) === '1'
-export const setShare = (v: boolean) => write(key('share'), v ? '1' : '0')
-
-export function getSavedFriends(): string[] {
+const readArr = (k: string): string[] => {
   try {
-    const v: unknown = JSON.parse(read(key('friends')) ?? '[]')
+    const v: unknown = JSON.parse(read(key(k)) ?? '[]')
     return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
   } catch {
     return []
   }
 }
-export const saveFriends = (list: string[]) => write(key('friends'), JSON.stringify(list))
+
+export const getMyName = () => read(key('name')) ?? defaultName
+export const setMyName = (n: string) => {
+  write(key('name'), n)
+  touch()
+}
+export const getShare = () => read(key('share')) === '1'
+export const setShare = (v: boolean) => {
+  write(key('share'), v ? '1' : '0')
+  touch()
+}
+
+export const getSavedFriends = (): string[] => readArr('friends')
+export const saveFriends = (list: string[]) => {
+  write(key('friends'), JSON.stringify(list))
+  touch()
+}
 
 // Zona aleasă rămâne după reîncărcare.
 export const getSavedZone = () => read(key('zone')) || null
-export const saveZone = (z: string | null) => write(key('zone'), z ?? '')
+export const saveZone = (z: string | null) => {
+  write(key('zone'), z ?? '')
+  touch()
+}
+
+// Premii: ce a fost revendicat și emailul pentru tombolă.
+export const getRedeemed = (): string[] => readArr('redeemed')
+export const saveRedeemed = (list: string[]) => {
+  write(key('redeemed'), JSON.stringify(list))
+  touch()
+}
+export const getRaffleEmail = () => read(key('raffle_email')) || null
+export const saveRaffleEmail = (e: string) => {
+  write(key('raffle_email'), e)
+  touch()
+}
 
 // Progresul jucătorului (XP, monede, provocări, premii) se păstrează pe cont, cu ora ultimei modificări.
 export function loadPlayer(): Player | null {
@@ -103,17 +144,29 @@ export function savePlayer(p: Player) {
   write(key('player'), JSON.stringify(p))
   write(key('player_at'), String(Date.now()))
 }
-export const getPlayerTime = (): number => Number(read(key('player_at')) ?? 0) || 0
 
-// Premii: ce a fost revendicat și emailul pentru tombolă (rămân pe dispozitiv, separat pe cont).
-export function getRedeemed(): string[] {
-  try {
-    const v: unknown = JSON.parse(read(key('redeemed')) ?? '[]')
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
+// Cea mai recentă modificare locală (progres sau setări).
+export const getLocalTime = (): number =>
+  Math.max(Number(read(key('player_at')) ?? 0) || 0, Number(read(key('settings_at')) ?? 0) || 0)
+
+export function getSettings(): Settings {
+  return {
+    name: getMyName(),
+    zone: getSavedZone(),
+    share: getShare(),
+    friends: getSavedFriends(),
+    redeemed: getRedeemed(),
+    raffleEmail: getRaffleEmail(),
   }
 }
-export const saveRedeemed = (list: string[]) => write(key('redeemed'), JSON.stringify(list))
-export const getRaffleEmail = () => read(key('raffle_email'))
-export const saveRaffleEmail = (e: string) => write(key('raffle_email'), e)
+
+// Aplică setările primite din cloud, fără să declanșeze o nouă urcare.
+export function applySettings(s: Settings) {
+  write(key('name'), s.name || defaultName)
+  write(key('zone'), s.zone ?? '')
+  write(key('share'), s.share ? '1' : '0')
+  write(key('friends'), JSON.stringify(s.friends))
+  write(key('redeemed'), JSON.stringify(s.redeemed))
+  write(key('raffle_email'), s.raffleEmail ?? '')
+  write(key('settings_at'), String(Date.now()))
+}
