@@ -7,6 +7,7 @@ import {
 } from '../../features/gamification'
 import { ShopView } from '../../features/shop'
 import SponsorBadge from '../SponsorBadge'
+import WheelScreen from './WheelScreen'
 import challengeData from '../../../../data/challenges.json'
 import shopData from '../../../../data/shop.json'
 
@@ -19,12 +20,18 @@ const demoPlayers: Player[] = [
   { id: 'p3', name: 'Music Lover', xp: 90, level: 1, completedIds: [], genres: [] },
 ]
 
+type View = 'provocari' | 'shop' | 'roata'
+
+const closeBtn =
+  'flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-xl text-slate-100 hover:bg-slate-700'
+
 export default function ChallengesScreen() {
-  const [view, setView] = useState<'provocari' | 'shop'>('provocari')
-  const pushNotification = useAppStore((s) => s.pushNotification)
+  const [view, setView] = useState<View>('provocari')
+
   const player = useAppStore((s) => s.player)
   const crowd = useAppStore((s) => s.crowd)
   const setPlayer = useAppStore((s) => s.setPlayer)
+  const pushNotification = useAppStore((s) => s.pushNotification)
 
   // La o cumpărare nouă, anunță unde se revendică premiul.
   const handlePlayerChange = (p: Player) => {
@@ -52,17 +59,33 @@ export default function ChallengesScreen() {
             type="button"
             aria-label="Înapoi la provocări"
             onClick={() => setView('provocari')}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-800 text-xl text-slate-100 hover:bg-slate-700"
+            className={closeBtn}
           >
             ✕
           </button>
         </div>
 
-        <ShopView
-          items={shopItems}
-          player={player}
-          onPlayerChange={handlePlayerChange}
-        />
+        <ShopView items={shopItems} player={player} onPlayerChange={handlePlayerChange} />
+      </section>
+    )
+  }
+
+  if (view === 'roata') {
+    return (
+      <section className="space-y-3 p-4">
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-bold">🎡 Roata norocului</h1>
+          <button
+            type="button"
+            aria-label="Înapoi la provocări"
+            onClick={() => setView('provocari')}
+            className={closeBtn}
+          >
+            ✕
+          </button>
+        </div>
+
+        <WheelScreen />
       </section>
     )
   }
@@ -73,64 +96,51 @@ export default function ChallengesScreen() {
 
   return (
     <section className="space-y-6 p-4">
-
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">
-          Festival Challenges
-        </h1>
-
-        <button
-          type="button"
-          onClick={() => setView('shop')}
-          className="shrink-0 rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500"
-        >
-          🎁 Shop · 🪙 {player.coins ?? 0}
-        </button>
+      <div className="space-y-3">
+        <h1 className="text-2xl font-bold">Festival Challenges</h1>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setView('shop')}
+            className="rounded-full bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500"
+          >
+            🎁 Shop · 🪙 {player.coins ?? 0}
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('roata')}
+            className="rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400"
+          >
+            🎡 Roata norocului
+          </button>
+        </div>
       </div>
 
       <div className="rounded-2xl bg-slate-800 p-5 text-white">
-        <p className="text-sm text-slate-300">
-          Progresul tău
-        </p>
+        <p className="text-sm text-slate-300">Progresul tău</p>
 
         <div className="mt-2 flex justify-between">
-          <h2 className="text-xl font-bold">
-            Nivel {player.level}
-          </h2>
-
-          <span className="font-bold text-yellow-400">
-            {player.xp} XP
-          </span>
+          <h2 className="text-xl font-bold">Nivel {player.level}</h2>
+          <span className="font-bold text-yellow-400">{player.xp} XP</span>
         </div>
 
         <div className="mt-4 h-3 rounded-full bg-slate-600">
-          <div
-            className="h-3 rounded-full bg-violet-500"
-            style={{ width: `${progress}%` }}
-          />
+          <div className="h-3 rounded-full bg-violet-500" style={{ width: `${progress}%` }} />
         </div>
 
-        <p className="mt-2 text-sm">
-          {100 - progress} XP până la următorul nivel
-        </p>
+        <p className="mt-2 text-sm">{100 - progress} XP până la următorul nivel</p>
       </div>
 
       <div className="rounded-xl border border-emerald-700 bg-emerald-950/40 p-4">
-        <h2 className="font-bold text-emerald-400">
-          📍 Colectare automată
-        </h2>
+        <h2 className="font-bold text-emerald-400">📍 Colectare automată</h2>
 
         <p className="mt-2 text-sm text-slate-300">
-          Explorează festivalul și rămâi în zona
-          provocării timp de 10 secunde.
-          Recompensele se colectează automat,
-          iar tu vei primi o notificare.
+          Explorează festivalul și rămâi în zona provocării timp de 10 secunde. Recompensele se colectează automat, iar
+          tu vei primi o notificare.
         </p>
       </div>
 
-      <h2 className="text-xl font-bold">
-        Provocări
-      </h2>
+      <h2 className="text-xl font-bold">Provocări</h2>
 
       <div className="grid gap-3">
         {challenges.map((challenge) => {
@@ -141,9 +151,7 @@ export default function ChallengesScreen() {
             <article
               key={challenge.id}
               className={`rounded-xl border p-4 text-white ${
-                completed
-                  ? 'border-emerald-600 bg-emerald-950/40'
-                  : 'border-slate-600 bg-slate-800'
+                completed ? 'border-emerald-600 bg-emerald-950/40' : 'border-slate-600 bg-slate-800'
               }`}
             >
               <div className="flex justify-between gap-3">
@@ -152,9 +160,7 @@ export default function ChallengesScreen() {
                   {challenge.title}
                 </h3>
 
-                <span className="font-bold text-yellow-400">
-                  +{challenge.xp} XP
-                </span>
+                <span className="font-bold text-yellow-400">+{challenge.xp} XP</span>
               </div>
 
               {challenge.sponsor && (
@@ -163,9 +169,7 @@ export default function ChallengesScreen() {
                 </div>
               )}
 
-              <p className="mt-2 text-sm text-slate-300">
-                {challenge.description}
-              </p>
+              <p className="mt-2 text-sm text-slate-300">{challenge.description}</p>
 
               <div
                 className={`mt-4 rounded-lg px-4 py-3 text-sm font-semibold ${
@@ -187,31 +191,23 @@ export default function ChallengesScreen() {
         })}
       </div>
 
-      <h2 className="text-xl font-bold">
-        Clasament
-      </h2>
+      <h2 className="text-xl font-bold">Clasament</h2>
 
-      <p className="text-sm text-slate-400">
-        Clasament demonstrativ
-      </p>
+      <p className="text-sm text-slate-400">Clasament demonstrativ</p>
 
       <div className="space-y-2">
         {ranking.map((p, index) => (
           <div
             key={p.id}
             className={`flex justify-between rounded-xl p-4 text-white ${
-              p.id === player.id
-                ? 'bg-violet-700'
-                : 'bg-slate-800'
+              p.id === player.id ? 'bg-violet-700' : 'bg-slate-800'
             }`}
           >
             <span>
               #{index + 1} {p.name}
             </span>
 
-            <span className="font-bold">
-              {p.xp} XP
-            </span>
+            <span className="font-bold">{p.xp} XP</span>
           </div>
         ))}
       </div>
