@@ -1,13 +1,20 @@
-import type { Zone } from '@shared/types'
+import type { Challenge, Zone } from '@shared/types'
 import { blockZone, createInitialCrowd } from '@shared/simulation'
+import { awardXp, activeChallenges } from '../features/gamification'
+import challengeData from '../../../data/challenges.json'
 import { initialPlayer, useAppStore } from './store'
 
-// AJUSTEAZĂ id-urile după zones.json: intrarea, destinația, zona care se aglomerează (scena principală), zona liberă.
+const challenges: Challenge[] = challengeData
+
+// Zona provocării dinamice vine din challenges.json (prima cu dynamic: true și zoneId).
+const dynamicChallenge = challenges.find((c) => c.dynamic && c.zoneId)
+
+// hot = zona care se aglomerează și e blocată; free = zona liberă cu bonus.
 export const DEMO = {
   from: 'poarta',
   to: 'dealul-ecoului',
   hot: 'aleea-gusturilor',
-  free: 'padurea-felinarelor',
+  free: dynamicChallenge?.zoneId ?? 'padurea-felinarelor',
 }
 
 export const isDemo = () => new URLSearchParams(window.location.search).has('demo')
@@ -28,23 +35,25 @@ function notify(text: string) {
 export function stopDemo() {
   timers.forEach((t) => window.clearTimeout(t))
   timers = []
-  useAppStore.getState().setSimPaused(false)
+  const s = useAppStore.getState()
+  s.setSimPaused(false)
+  s.setCrowd({ ...s.crowd, blocked: [] })
+  useAppStore.setState({ notifications: [] })
 }
 
-// Scenariu de ~35 de secunde. Înlocuiește bonusul de la 15s cu activeChallenges (C) când e gata.
+// Scenariu de ~30 de secunde.
 export function runDemo(zones: Zone[]) {
   stopDemo()
   const store = useAppStore.getState()
   store.setSimPaused(true)
   store.setPlayer({ ...initialPlayer })
   store.setRoute(DEMO.from, DEMO.to)
-  useAppStore.setState({ notifications: [] })
 
   const calm = createInitialCrowd(zones)
   Object.keys(calm.levels).forEach((id) => {
     calm.levels[id] = 0.3
-    calm.levels[DEMO.free] = 0.9
   })
+  calm.levels[DEMO.free] = 0.9 // zona liberă începe aglomerată, ca provocarea dinamică să nu fie activă
   store.setCrowd(calm)
 
   const at = (sec: number, fn: () => void) => {
@@ -53,8 +62,8 @@ export function runDemo(zones: Zone[]) {
 
   at(4, () => {
     const { crowd, setCrowd } = useAppStore.getState()
-    setCrowd({ ...crowd, levels: { ...crowd.levels, [DEMO.hot]: 0.92 } })
-    notify(`Aglomerație mare: ${nameOf(zones, DEMO.hot)}`)
+    setCrowd({ ...crowd, levels: { ...crowd.levels, [DEMO.hot]: 0.68 } })
+    notify(`Aglomerația crește: ${nameOf(zones, DEMO.hot)}`)
   })
 
   at(9, () => {
@@ -65,24 +74,26 @@ export function runDemo(zones: Zone[]) {
 
   at(15, () => {
     const { crowd, setCrowd } = useAppStore.getState()
-    setCrowd({ ...crowd, levels: { ...crowd.levels, [DEMO.free]: 0.1 } })
-    notify(`Bonus XP: ${nameOf(zones, DEMO.free)} e liberă acum. +50 XP la check-in!`)
+    const next = { ...crowd, levels: { ...crowd.levels, [DEMO.free]: 0.1 } }
+    setCrowd(next)
+    const bonus = activeChallenges(next, challenges).find((c) => c.dynamic && c.zoneId === DEMO.free)
+    notify(
+      bonus
+        ? `Provocare nouă: ${bonus.title} (+${bonus.xp} XP). ${nameOf(zones, DEMO.free)} e liberă!`
+        : `${nameOf(zones, DEMO.free)} e liberă acum.`,
+    )
   })
 
   at(21, () => {
-    const { player, setPlayer } = useAppStore.getState()
-    const xp = player.xp + 50
-    setPlayer({
-      ...player,
-      xp,
-      level: 1 + Math.floor(xp / 100),
-      completedIds: [...player.completedIds, 'demo-bonus'],
-    })
-    notify('Check-in făcut: +50 XP')
+    const { crowd, player, setPlayer } = useAppStore.getState()
+    const bonus = activeChallenges(crowd, challenges).find((c) => c.dynamic && c.zoneId === DEMO.free)
+    if (!bonus) return
+    setPlayer(awardXp(player, bonus))
+    notify(`Check-in făcut: +${bonus.xp} XP`)
   })
 
   at(30, () => {
-    notify('Demo încheiat')
     stopDemo()
+    notify('Demo încheiat')
   })
 }

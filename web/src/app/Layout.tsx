@@ -12,15 +12,16 @@ const tabs = [
 ]
 
 export default function Layout() {
-    useCrowdSimulation(zones)
+  useCrowdSimulation(zones)
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       <Toasts />
       <DemoButton />
-      <main className="flex-1 pb-16">
+      <main className="relative z-0 flex-1 pb-16">
         <Outlet />
       </main>
-      <nav className="fixed inset-x-0 bottom-0 flex border-t border-slate-800 bg-slate-900">
+      <nav className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-800 bg-slate-900">
         {tabs.map((t) => (
           <NavLink
             key={t.to}
