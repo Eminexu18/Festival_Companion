@@ -1,1 +1,1 @@
-export { awardXp, rankPlayers, activeChallenges } from './gamification'
+export { awardXp, rankPlayers, activeChallenges, purchase } from './gamification'
