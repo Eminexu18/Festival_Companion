@@ -1,15 +1,14 @@
-import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import AlarmsHost from './AlarmsHost'
 import DemoButton from './DemoButton'
 import Toasts from './Toasts'
 import WelcomeModal from './WelcomeModal'
 import { zones } from './zones'
+import { useAccountSync } from './useAccountSync'
 import { useCrowdSimulation } from './useCrowd'
 import { useProfileSync } from './useProfile'
 import { useAutoChallenges } from './useAutoChallenges'
-import { getSavedZone } from './identity'
-import { useAppStore } from './store'
+import { useFestivalClock } from './useFestivalClock'
 
 const tabs = [
   { to: '/', label: 'Hartă', end: true },
@@ -19,17 +18,11 @@ const tabs = [
 ]
 
 export default function Layout() {
+  useAccountSync() // primul: stabilește contul înainte de restul
   useCrowdSimulation(zones)
   useProfileSync()
   useAutoChallenges()
-
-  // Zona aleasă anterior se reia după reîncărcare (dacă mai există în zones.json).
-  useEffect(() => {
-    const z = getSavedZone()
-    if (z && zones.some((x) => x.id === z) && !useAppStore.getState().myZone) {
-      useAppStore.setState({ myZone: z })
-    }
-  }, [])
+  useFestivalClock()
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
