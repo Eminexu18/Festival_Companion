@@ -37,7 +37,8 @@ La un festival de zeci de mii de oameni, două lucruri merg prost, mereu:
 Festival Companion pune aceeași informație în mâna ambelor părți: **cât de plină e fiecare zonă acum și peste o oră**.
 
 - Participantul vede harta colorată după aglomerație, primește **ruta cea mai liberă** (nu cea mai scurtă) și află ce concert merită acum.
-- Organizatorul vede aceleași date, primește alerte și poate **bloca o zonă** sau **trimite un mesaj tuturor**, cu un singur click.
+- Organizatorul vede aceleași date, primește alerte și poate **bloca o zonă** sau **trimite un mesaj tuturor**, cu un singur click. Cine e deja pe drum primește imediat o rută nouă.
+- Când semnalul cade (des, într-o mulțime), aplicația **nu se oprește**: continuă navigarea și aglomerația din ultimele date primite.
 
 ## Cum arată
 
@@ -50,6 +51,11 @@ Festival Companion pune aceeași informație în mâna ambelor părți: **cât d
   <tr>
     <td align="center"><img src="docs/screens/profil.png" width="240"><br><b>Profil</b><br><sub>cod de prieten, cont în cloud</sub></td>
     <td colspan="2" align="center"><img src="docs/screens/organizator.png" width="520"><br><b>Panou organizator</b><br><sub>alerte, blocare zone, mesaje, pilot automat</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screens/recalculare.png" width="240"><br><b>Recalculare din mers</b><br><sub>zona de pe drum s-a blocat: ocolim</sub></td>
+    <td align="center"><img src="docs/screens/fara-semnal.png" width="240"><br><b>Fără semnal</b><br><sub>poziție și aglomerație estimate</sub></td>
+    <td align="center"><img src="docs/screens/ruta.png" width="240"><br><b>Ruta</b><br><sub>colorată după aglomerație</sub></td>
   </tr>
 </table>
 
@@ -85,7 +91,9 @@ flowchart LR
 1. **Telefoanele raportează doar zona** în care se află, nu coordonate exacte.
 2. **Serverul simulează 36 de persoane virtuale** cu gusturi muzicale, care aleg concerte după gen și popularitate și se plimbă pe drumurile festivalului. Fără ele, harta ar fi goală când aplicația are puțini utilizatori.
 3. Din toate astea serverul calculează **nivelul de aglomerare pe zonă**, îl netezește și îl trimite tuturor în timp real. Are propriul **ceas de festival** (14:00–24:00, accelerat), deci toți văd aceeași situație.
-4. Codul comun (`shared/`) conține tipurile, rutarea, prognoza și simularea, folosite identic de aplicație și de server.
+4. **Fără semnal**, aplicația păstrează ultimele date reale primite și le duce mai departe cu prognoza (programul artiștilor și ceasul festivalului); navigarea continuă pe traseu cu viteza de mers, iar poziția apare ca estimată.
+5. **În timpul navigării**, fiecare actualizare de aglomerație verifică drumul rămas; dacă o zonă se blochează sau devine foarte aglomerată, ruta se recalculează din poziția curentă.
+6. Codul comun (`shared/`) conține tipurile, rutarea, prognoza și simularea, folosite identic de aplicație și de server.
 
 ## De ce credem că merită
 
@@ -93,7 +101,7 @@ flowchart LR
 |---|---|
 | **Impact** | reduce cozile și riscul din zonele aglomerate pentru participanți, dă organizatorilor vizibilitate și acțiuni imediate (blocare, mesaj), plus buton SOS |
 | **Funcționalitate** | aplicație completă și publicată: hartă, rutare, prognoze, program, prieteni, gamificare, premii, conturi, panou organizator, sincronizare între dispozitive |
-| **Originalitate** | ruta se alege după aglomerație, nu după distanță; prognoze pe un ceas accelerat; recomandări care combină gusturile tale cu aglomerarea scenei; sponsorii intră în joc prin provocări, nu prin reclame |
+| **Originalitate** | ruta se alege după aglomerație, nu după distanță, și se recalculează din mers; funcționează și fără semnal, din ultimele date; prognoze pe un ceas accelerat; recomandări care combină gusturile tale cu aglomerarea scenei; sponsorii intră în joc prin provocări, nu prin reclame |
 | **Aplicabilitate** | funcționează în browser, fără instalare; sursa aglomerației e interschimbabilă (azi simulare, mâine senzori, bilete scanate sau rapoarte din aplicație); sponsorii și premiile sunt configurabile din date |
 | **Prezentare** | demo cu un singur link, `?demo=1`, care pornește de fiecare dată de la zero |
 
@@ -155,10 +163,11 @@ npm run dev
 
 ## Utilizarea AI
 
-Am folosit AI (Claude Chatgpt Si Gemini) pentru cod, depanare și documentație, iar tot ce a ieșit a fost integrat, testat și corectat de noi. Declarația completă e în [`AI-USAGE.md`](AI-USAGE.md); jurnalele de lucru sunt în [`docs/ai-logs/`](docs/ai-logs/), iar exportul conversațiilor e atașat la predare.
+Am folosit AI (Claude și ChatGPT) pentru cod, depanare și documentație, iar tot ce a ieșit a fost integrat, testat și corectat de noi. Declarația completă e în [`AI-USAGE.md`](AI-USAGE.md); jurnalele de lucru ale tuturor membrilor sunt în [`docs/ai-logs/`](docs/ai-logs/).
 
 ## Ce urmează
 
+- GPS real pentru poziție, cu estimare din ultima poziție, viteză și direcție când semnalul cade;
 - sursă reală de aglomerație (bilete scanate la intrări, senzori, rapoarte din aplicație) în locul simulării;
 - notificări push pentru alerte și concerte;
 - editor de hartă și de program pentru organizator;
