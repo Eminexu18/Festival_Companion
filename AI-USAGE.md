@@ -51,6 +51,7 @@ Jurnalele lui B și C sunt rezumate structurate ale conversațiilor (nu exportur
 | Duminică dimineața | Reparat sincronizarea între dispozitive: scrieri în cloud doar la schimbări reale, preluarea modificărilor de pe alt dispozitiv | Claude | Am depanat cu log-uri în consolă pe două dispozitive; am verificat consumul în Firebase |
 | Duminică dimineața | Temă vizuală nouă (negru + roz), roata în aceeași temă; trecerea pe Firebase Hosting | Claude | Am ales paleta, am verificat pe telefon, am făcut deploy-ul |
 | Duminică dimineața | README, AI-USAGE, descrierea proiectului, curățarea repository-ului, verificarea că nu există chei sau fișiere `.env` | Claude | Am căutat chei în cod și în istoric și am șters fișierele rătăcite |
+| Duminică dimineața | Navigare fără semnal (poziție și aglomerație estimate din ultimele date + prognoză, buton de test) și recalcularea traseului din mers când o zonă de pe drum se blochează sau se aglomerează | Claude | Ideea și comportamentul dorit au fost ale noastre; am testat build-ul și scenariile (pierderea semnalului, blocarea unei zone în timpul navigării) în browser și pe telefon |
 
 ## Cum separăm munca noastră de cea generată
 - **Deciziile de produs și de arhitectură sunt ale echipei:** ideea, funcțiile, împărțirea pe module, simularea cu persoane virtuale, regulile de scor și modelul de date.
