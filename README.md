@@ -59,6 +59,8 @@ Festival Companion pune aceeași informație în mâna ambelor părți: **cât d
 |---|---|---|
 | 🗺️ | **Hartă live** | zone și drumuri colorate după aglomerație (liber / aglomerat / foarte aglomerat); zoom pe locația ta; rotire |
 | 🧭 | **Rută inteligentă** | Dijkstra cu cost dependent de aglomerație; ocolește zonele blocate; avertizează dacă traseul trece printr-o zonă plină; estimare de timp |
+| 🔄 | **Recalculare din mers** | dacă o zonă de pe drumul rămas se blochează sau trece de 70% în timpul deplasării, traseul se recalculează din poziția curentă și ocolește zona |
+| 📡 | **Fără semnal** | în mulțime semnalul cade des: navigarea continuă cu poziția estimată din viteza de mers și traseu, iar aglomerația e dusă mai departe din ultimele date reale plus prognoză; la reconectare revin datele live |
 | 🔮 | **Prognoze** | „ce urmează în 3 ore”, cea mai liberă scenă acum, ce zone să eviți și când; ceas de festival accelerat (1 min = 30 min) |
 | 🎤 | **Program și recomandări** | scor din gusturile tale muzicale și aglomerarea scenei; „Du-mă la scenă” pornește ruta; alarme pentru concerte |
 | 👥 | **Prieteni** | cod de prieten, găsit pe hartă, navigare până la ei, locație partajată doar cu cine accepți |

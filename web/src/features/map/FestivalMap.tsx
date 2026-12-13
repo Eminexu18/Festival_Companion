@@ -77,6 +77,25 @@ function ensureHatchPattern(map: L.Map) {
 }
 
 // Segmentele rutei, fiecare cu culoarea aglomerației lui (cea mai aglomerată dintre cele două zone legate).
+// Distanța de-a lungul poliliniei până la vârful cel mai apropiat de `target`
+function distAlong(points: Point[], target: Point): number {
+  let acc = 0
+  let best = Infinity
+  let at = 0
+  points.forEach((p, i) => {
+    if (i > 0) acc += Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y)
+    const dd = Math.hypot(p.x - target.x, p.y - target.y)
+    if (dd < best) {
+      best = dd
+      at = acc
+    }
+  })
+  return at
+}
+
+const REROUTE_LEVEL = 0.7 // de la acest nivel zona e „foarte aglomerată”
+const REROUTE_COOLDOWN = 4000 // ms între două recalculări
+
 function buildSegments(path: ZoneId[], roads: RoadEdge[], zoneById: Map<ZoneId, Zone>, crowd: CrowdState): Seg[] {
   const out: Seg[] = []
   for (let i = 0; i < path.length - 1; i++) {
@@ -151,6 +170,11 @@ export function FestivalMap({
   const [progress, setProgress] = useState(0)
   const [arrived, setArrived] = useState<{ zoneId: ZoneId; point: Point } | null>(null)
   const [notice, setNotice] = useState('')
+  const [rerouteNote, setRerouteNote] = useState('')
+  const navPathRef = useRef<ZoneId[] | null>(null) // zonele traseului urmat acum
+  const [navPath, setNavPath] = useState<ZoneId[] | null>(null) // același traseu, pentru afișare
+  const navDistRef = useRef(0) // cât am parcurs din traseul curent
+  const lastRerouteRef = useRef(0)
   const [bearing, setBearingState] = useState(0)
   const [canRotate, setCanRotate] = useState(false)
 
@@ -519,6 +543,9 @@ export function FestivalMap({
       const end = navPoints ? navPoints[navPoints.length - 1] : undefined
       if (destZoneId && end) setArrived({ zoneId: destZoneId, point: end })
       setNotice(`Ai ajuns: ${destLabel} 🎉`)
+      navPathRef.current = null
+      setNavPath(null)
+      setRerouteNote('')
       setNavPoints(null)
       setNavSegs(null)
       setProgress(0)
@@ -532,6 +559,60 @@ export function FestivalMap({
     userMarkerRef.current?.getElement()?.classList.toggle('fc-user-estimated', offline)
   }, [offline, navPoints])
 
+  // ---- Recalcularea traseului în timpul deplasării ----
+  // Când o zonă de pe drumul rămas se blochează sau devine foarte aglomerată, căutăm o
+  // variantă din zona următoare (sau din cea anterioară, dacă următoarea e blocată) și
+  // continuăm navigarea din poziția curentă pe noul traseu.
+  useEffect(() => {
+    const path = navPathRef.current
+    if (!navPoints || !path || !destZoneId || !destination) return
+    if (Date.now() - lastRerouteRef.current < REROUTE_COOLDOWN) return
+    const d = navDistRef.current
+    const nextIdx = path.findIndex((id, i) => {
+      const c = zoneById.get(id)?.center
+      return i > 0 && !!c && distAlong(navPoints, c) > d + 1
+    })
+    if (nextIdx < 0) return
+    // Zona-problemă: pe drumul rămas, fără destinație (acolo mergi oricum).
+    const isBad = (id: ZoneId) => crowd.blocked.includes(id) || (crowd.levels[id] ?? 0) >= REROUTE_LEVEL
+    const bad = path.slice(nextIdx, -1).find(isBad)
+    if (!bad) return
+    const fromIdx = crowd.blocked.includes(path[nextIdx]) ? nextIdx - 1 : nextIdx
+    const alt = findRoute(path[fromIdx], destZoneId, zones, crowd, roads)
+    const badName = displayName(zoneById.get(bad)?.name ?? bad)
+    const why = crowd.blocked.includes(bad) ? 'blocată' : 'foarte aglomerată'
+    if (!alt || alt.path.slice(0, -1).some(isBad)) {
+      // Nicio ocolire mai bună: anunțăm o singură dată și continuăm pe traseul actual.
+      const note = `⚠ ${badName} e ${why} și nu există ocolire; continuăm pe traseul actual`
+      if (crowd.blocked.includes(bad)) {
+        lastRerouteRef.current = Date.now()
+        setRerouteNote((n) => (n === note ? n : note))
+      }
+      return
+    }
+    if (alt.path.join('|') === path.slice(fromIdx).join('|')) return
+
+    const cur = pointAtDistance(navPoints, d)
+    const pts = routeToPoints(alt.path, roads, zones)
+    if (destination.kind === 'poi') pts.push(destination.poi.position)
+    const segs = buildSegments(alt.path, roads, zoneById, crowd)
+    const newSegs: Seg[] = segs.length > 0 ? [{ points: [cur, segs[0].points[0]], band: segs[0].band }, ...segs] : []
+    if (destination.kind === 'poi' && newSegs.length > 0) {
+      const last = newSegs[newSegs.length - 1]
+      newSegs.push({ points: [last.points[last.points.length - 1], destination.poi.position], band: last.band })
+    }
+
+    lastRerouteRef.current = Date.now()
+    navPathRef.current = alt.path
+    setNavPath(alt.path)
+    navDistRef.current = 0
+    doneLineRef.current?.setLatLngs([])
+    setRerouteNote(`🔄 Traseu recalculat: ocolim ${badName} (${why})`)
+    setProgress(0)
+    setNavSegs(newSegs)
+    setNavPoints([cur, ...pts])
+  }, [crowd, navPoints, destZoneId, destination, zones, roads, zoneById])
+
   // ---- Navigație animată (requestAnimationFrame) ----
   useEffect(() => {
     if (!navPoints || navPoints.length < 2) return undefined
@@ -543,6 +624,7 @@ export function FestivalMap({
     const tick = (now: number) => {
       const p = Math.min(1, (now - t0) / duration)
       const d = total * p
+      navDistRef.current = d
       const pos = toLatLng(pointAtDistance(navPoints, d))
       userMarkerRef.current?.setLatLng(pos)
       doneLineRef.current?.setLatLngs(sliceToDistance(navPoints, d).map(toLatLng))
@@ -566,10 +648,17 @@ export function FestivalMap({
     if (routePoints.length < 2) return
     setSelectedZone(null)
     setProgress(0)
+    navPathRef.current = route ? route.path : null
+    setNavPath(route ? route.path : null)
+    navDistRef.current = 0
+    setRerouteNote('')
     setNavSegs(routeSegments)
     setNavPoints(routePoints)
   }
   const stopNav = () => {
+    navPathRef.current = null
+    setNavPath(null)
+    setRerouteNote('')
     setNavPoints(null)
     setNavSegs(null)
     setProgress(0)
@@ -798,7 +887,7 @@ export function FestivalMap({
               </button>
             </div>
 
-            {!route ? (
+            {!route && !navPoints ? (
               <p className="mt-2 text-sm text-red-300">Nu există rută: destinația e blocată sau inaccesibilă.</p>
             ) : displayPoints.length < 2 ? (
               <p className="mt-2 text-sm text-green-300">Ești deja aici. 🎉</p>
@@ -813,8 +902,13 @@ export function FestivalMap({
                   </span>
                 </div>
                 <p className="mt-1 truncate text-xs text-slate-400">
-                  {route.path.map((id) => displayName(zoneById.get(id)?.name ?? id)).join(' → ')}
+                  {(navPoints && navPath ? navPath : (route?.path ?? []))
+                    .map((id) => displayName(zoneById.get(id)?.name ?? id))
+                    .join(' → ')}
                 </p>
+                {navPoints && rerouteNote && (
+                  <p className="mt-1 text-xs font-semibold text-pink-300">{rerouteNote}</p>
+                )}
                 {offline && (
                   <p className="mt-1 text-xs text-amber-300">
                     📡 Fără semnal ·{' '}
