@@ -27,6 +27,7 @@ export default function MapScreen() {
   const simPaused = useAppStore((s) => s.simPaused)
   const clock = useAppStore((s) => s.festivalClock)
   const connected = useAppStore((s) => s.connected)
+  const lastServerAt = useAppStore((s) => s.lastServerAt)
   const myZone = useAppStore((s) => s.myZone)
   const setMyZone = useAppStore((s) => s.setMyZone)
   const friends = useAppStore((s) => s.profile?.friends) ?? NO_FRIENDS
@@ -99,6 +100,7 @@ export default function MapScreen() {
         requestedDestination={mapTarget}
         onRequestHandled={clearTarget}
         className="h-[65vh] min-h-[420px]"
+        offline={!connected && lastServerAt !== null}
       />
 
       <ImHere />

@@ -1,8 +1,18 @@
 import { useEffect } from 'react'
-import type { CrowdState, Zone } from '@shared/types'
+import type { Artist, CrowdState, Stage, Zone } from '@shared/types'
 import { createInitialCrowd, stepCrowd } from '@shared/simulation'
+import { forecastCrowd } from '@shared/forecast'
+import artistsData from '../../../data/artists.json'
+import stagesData from '../../../data/stages.json'
 import { useAppStore } from './store'
 import { socket } from './socket'
+
+const artists = artistsData as Artist[]
+const stages = stagesData as Stage[]
+
+// Ultimele date reale primite de la server: la pierderea semnalului pornim de la ele.
+let lastServerCrowd: CrowdState | null = null
+let lastServerClock = 0
 
 // "zones" trebuie să fie o referință stabilă (constantă din modul).
 export function useCrowdSimulation(zones: Zone[], intervalMs = 3000) {
@@ -14,7 +24,11 @@ export function useCrowdSimulation(zones: Zone[], intervalMs = 3000) {
     const onConnect = () => setConnected(true)
     const onDown = () => setConnected(false)
     const onUpdate = (c: CrowdState) => {
-      if (useAppStore.getState().simPaused) return
+      const s = useAppStore.getState()
+      if (s.simPaused) return
+      lastServerCrowd = c
+      lastServerClock = s.festivalClock
+      s.setLastServerAt(Date.now())
       setCrowd(c)
     }
     if (socket.connected) setConnected(true)
@@ -33,7 +47,9 @@ export function useCrowdSimulation(zones: Zone[], intervalMs = 3000) {
     }
   }, [setCrowd, setConnected])
 
-  // Simulare locală, doar cât serverul nu e conectat
+  // Fără server: dacă am primit deja date reale, le ducem mai departe cu prognoza
+  // (program + ceasul festivalului). Simularea locală rămâne doar pentru cazul
+  // în care serverul n-a răspuns niciodată.
   useEffect(() => {
     if (zones.length === 0) return
     setCrowd(createInitialCrowd(zones))
@@ -41,6 +57,11 @@ export function useCrowdSimulation(zones: Zone[], intervalMs = 3000) {
     const id = setInterval(() => {
       const s = useAppStore.getState()
       if (s.simPaused || s.connected) return
+      if (lastServerCrowd) {
+        const ahead = Math.max(0, s.festivalClock - lastServerClock)
+        setCrowd(forecastCrowd(lastServerCrowd, artists, stages, zones, lastServerClock, ahead))
+        return
+      }
       tick += 1
       setCrowd(stepCrowd(s.crowd, zones, tick))
     }, intervalMs)
