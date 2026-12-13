@@ -23,8 +23,7 @@ const TONE: Record<CrowdTone, { label: string; cls: string; bar: string }> = {
 }
 
 function scoreCls(score: number): string {
-  if (score >= 10) return 'bg-green-600'
-  if (score >= 6) return 'bg-blue-600'
+  if (score >= 5) return 'bg-[#ff93d9] !text-[#1a0b14]'
   return 'bg-slate-600'
 }
 
