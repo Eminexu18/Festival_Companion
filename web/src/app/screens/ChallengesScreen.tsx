@@ -121,7 +121,10 @@ export default function ChallengesScreen() {
 
         <div className="mt-2 flex justify-between">
           <h2 className="text-xl font-bold">Nivel {player.level}</h2>
-          <span className="font-bold text-yellow-400">{player.xp} XP</span>
+          <div className="flex items-center gap-3 font-bold">
+            <span className="text-yellow-400">{player.xp} XP</span>
+            <span className="rounded-full bg-black/40 px-3 py-0.5 text-[#ff93d9]">🪙 {player.coins ?? 0}</span>
+          </div>
         </div>
 
         <div className="mt-4 h-3 rounded-full bg-slate-600">
@@ -160,7 +163,10 @@ export default function ChallengesScreen() {
                   {challenge.title}
                 </h3>
 
-                <span className="font-bold text-yellow-400">+{challenge.xp} XP</span>
+                <span className="shrink-0 text-right font-bold">
+                  <span className="block text-yellow-400">+{challenge.xp} XP</span>
+                  <span className="block text-[#ff93d9]">+{challenge.coins ?? challenge.xp} 🪙</span>
+                </span>
               </div>
 
               {challenge.sponsor && (

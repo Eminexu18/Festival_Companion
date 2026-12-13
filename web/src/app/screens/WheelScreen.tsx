@@ -173,6 +173,11 @@ export default function WheelScreen() {
               <>
                 <p className="text-sm text-emerald-200">Ai câștigat</p>
                 <p className="mt-1 text-lg font-bold">{result.label} 🎉</p>
+                {(result.kind === 'xp' || result.kind === 'coins') && (
+                  <p className="mt-1 text-sm text-slate-300">
+                    Acum ai {useAppStore.getState().player.xp} XP · 🪙 {useAppStore.getState().player.coins ?? 0}
+                  </p>
+                )}
                 {result.kind === 'voucher' && (
                   <p className="mt-1 text-sm text-slate-300">Codul îl găsești mai jos, la „Premiile mele”.</p>
                 )}
