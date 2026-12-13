@@ -21,7 +21,7 @@
   <img src="docs/screens/program.png" width="260" alt="Program și recomandări">
 </p>
 
-> Proiect realizat în 24 de ore la **HACKSTAGE** (SELLY MEDIA NETWORK, București, 12–13 decembrie 2026) de echipa **Team Three**.
+> Proiect realizat în 24 de ore la **HACKSTAGE** (SELLY MEDIA NETWORK, București, 12–13 decembrie 2026) de echipa **Stage Three**.
 
 ---
 
@@ -143,7 +143,7 @@ npm run dev
 
 > Serverul public rulează pe un plan gratuit și adoarme: la prima deschidere poate dura ~30–60 s până se conectează.
 
-## Echipa (Team Three)
+## Echipa (Stage Three)
 
 | Membru | Contribuții principale |
 |---|---|
