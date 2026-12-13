@@ -32,18 +32,20 @@ const inputCls =
   'outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-400/30 disabled:opacity-50';
 
 export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
-  const { loginWithEmail, registerWithEmail, loginWithGoogle, continueAsGuest } = useAuth();
+  const { loginWithEmail, registerWithEmail, resetPassword, loginWithGoogle, continueAsGuest } = useAuth();
   const [tab, setTab] = useState<Tab>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [info, setInfo] = useState<string | null>(null);
 
   const disabled = busy || !isFirebaseConfigured;
 
   const run = async (fn: () => Promise<void>) => {
     setError(null);
+    setInfo(null);
     setBusy(true);
     try {
       await fn();
@@ -61,9 +63,25 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
     run(() => (tab === 'login' ? loginWithEmail(email, password) : registerWithEmail(name, email, password)));
   };
 
+  const forgot = async () => {
+    if (!email.trim()) return setError('Scrie mai întâi adresa de email, apoi apasă „Ai uitat parola?”.');
+    setError(null);
+    setInfo(null);
+    setBusy(true);
+    try {
+      await resetPassword(email);
+      setInfo('Dacă există un cont cu acest email, ți-am trimis un link de resetare. Verifică și folderul Spam.');
+    } catch (e) {
+      setError(translateError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const switchTab = (t: Tab) => {
     setTab(t);
     setError(null);
+    setInfo(null);
   };
 
   const guest = () => {
@@ -137,6 +155,23 @@ export function LoginScreen({ onSuccess }: { onSuccess?: () => void }) {
             disabled={disabled}
             required
           />
+
+          {tab === 'login' && (
+            <button
+              type="button"
+              onClick={forgot}
+              disabled={disabled}
+              className="block w-full text-right text-sm text-violet-300 hover:text-violet-200 disabled:opacity-50"
+            >
+              Ai uitat parola?
+            </button>
+          )}
+
+          {info && (
+            <p role="status" className="rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+              {info}
+            </p>
+          )}
 
           {error && (
             <p role="alert" className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-300">

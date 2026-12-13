@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useReducer, useState, type ReactN
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -18,6 +19,7 @@ type AuthContextValue = {
   loading: boolean;
   loginWithEmail: (email: string, password: string) => Promise<void>;
   registerWithEmail: (name: string, email: string, password: string) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   continueAsGuest: () => void;
   logout: () => Promise<void>;
@@ -64,6 +66,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await updateProfile(u, { displayName: name.trim() });
       setUser(u);
       refresh();
+    },
+    resetPassword: async (email) => {
+      await sendPasswordResetEmail(requireAuth(), email.trim());
     },
     loginWithGoogle: async () => {
       await signInWithPopup(requireAuth(), googleProvider);
