@@ -30,6 +30,7 @@ interface AppState {
   mapTarget: { zoneId: ZoneId; n: number } | null
   festivalClock: number // ora festivalului, în minute din zi
   clockRunning: boolean
+  lastServerAt: number | null // ultima actualizare primită de la server (ms)
   setCrowd: (crowd: CrowdState) => void
   setPlayer: (player: Player) => void
   pushNotification: (n: FestivalNotification) => void
@@ -45,6 +46,7 @@ interface AppState {
   setFestivalClock: (minutes: number) => void
   setClockRunning: (running: boolean) => void
   advanceClock: (delta: number) => void
+  setLastServerAt: (t: number | null) => void
 }
 
 export const useAppStore = create<AppState>()((set) => ({
@@ -62,6 +64,7 @@ export const useAppStore = create<AppState>()((set) => ({
   mapTarget: null,
   festivalClock: FESTIVAL_START,
   clockRunning: true,
+  lastServerAt: null,
   setCrowd: (crowd) => set({ crowd }),
   setPlayer: (player) => set({ player }),
   // Fără duplicate: aceeași notificare (același id) nu se adaugă de două ori.
@@ -82,6 +85,7 @@ export const useAppStore = create<AppState>()((set) => ({
   setMapTarget: (mapTarget) => set({ mapTarget }),
   setFestivalClock: (festivalClock) => set({ festivalClock }),
   setClockRunning: (clockRunning) => set({ clockRunning }),
+  setLastServerAt: (lastServerAt) => set({ lastServerAt }),
   // La 24:00 ceasul reîncepe de la 14:00.
   advanceClock: (delta) =>
     set((s) => {

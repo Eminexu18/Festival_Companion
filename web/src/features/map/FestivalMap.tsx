@@ -115,6 +115,7 @@ export interface FestivalMapProps {
   requestedDestination?: { zoneId: ZoneId; n: number } | null // cerută din afară (ex. „Modul demo”)
   onRequestHandled?: () => void
   className?: string // înălțimea hărții (ex: "h-[70vh]")
+  offline?: boolean // fără semnal: poziția și aglomerația sunt estimate din ultimele date
 }
 
 export function FestivalMap({
@@ -129,6 +130,7 @@ export function FestivalMap({
   requestedDestination,
   onRequestHandled,
   className = 'h-[70vh] min-h-[420px]',
+  offline = false,
 }: FestivalMapProps) {
   const divRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
@@ -525,6 +527,11 @@ export function FestivalMap({
     }
   })
 
+  // Fără semnal: punctul devine „estimat” (auriu, contur punctat), dar navigarea continuă.
+  useEffect(() => {
+    userMarkerRef.current?.getElement()?.classList.toggle('fc-user-estimated', offline)
+  }, [offline, navPoints])
+
   // ---- Navigație animată (requestAnimationFrame) ----
   useEffect(() => {
     if (!navPoints || navPoints.length < 2) return undefined
@@ -808,6 +815,14 @@ export function FestivalMap({
                 <p className="mt-1 truncate text-xs text-slate-400">
                   {route.path.map((id) => displayName(zoneById.get(id)?.name ?? id)).join(' → ')}
                 </p>
+                {offline && (
+                  <p className="mt-1 text-xs text-amber-300">
+                    📡 Fără semnal ·{' '}
+                    {navPoints
+                      ? 'poziție estimată din viteza de mers și traseu'
+                      : 'ruta e calculată din ultimele date primite'}
+                  </p>
+                )}
                 {crowdedOnRoute && (
                   <p className="mt-1 text-xs text-amber-300">⚠ Traseul trece printr-o zonă aglomerată.</p>
                 )}

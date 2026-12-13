@@ -112,3 +112,12 @@
   font-weight: 700;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
+
+/* Fără semnal: poziție estimată */
+.fc-user-estimated .fc-user-halo {
+  background: rgba(244, 200, 93, 0.25);
+  border: 2px dashed #f4c85d;
+}
+.fc-user-estimated .fc-user-dot {
+  background: #f4c85d;
+}
