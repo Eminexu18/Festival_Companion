@@ -3,12 +3,17 @@
 Declarație pentru HACKSTAGE (Art. 9). Echipa a folosit AI pe parcursul întregului proiect, iar acest document spune ce, unde și cum a fost verificat.
 
 ## Instrumente
-- **Claude (Anthropic)**, prin claude.ai și prin Claude Code: planificare, structura proiectului, generare de cod, depanare, scrierea documentației și pregătirea prezentării.
+- **Claude (Anthropic)**, prin claude.ai (A și B): planificare, structura proiectului, generare de cod, depanare, scrierea documentației și pregătirea prezentării.
+- **ChatGPT (OpenAI)** (C): gamificare, colectarea automată a recompenselor, Festival SOS, rezolvarea conflictelor Git și pregătirea pitch-ului.
 - **Generator de imagini AI** pentru imaginea de fundal a hărții festivalului: *[instrumentul și promptul folosit]*. Imaginea nu reproduce locuri, logo-uri sau opere existente.
+- **Gemini -generare cod
 
 ## Jurnalele membrilor
-- [`docs/ai-logs/AI-log-Rol-A-Festival-Companion-conversatie.md`](docs/ai-logs/AI-log-Rol-A-Festival-Companion-conversatie.md): conversația completă a căpitanului (A) cu Claude, în ordine cronologică (arhitectură, server, simulare, prognoze, conturi și cloud, premii, panou organizator, temă, depanare). Cheile, emailurile și linkul de predare au fost eliminate. Prima parte a sesiunii apare doar ca rezumat, deoarece a fost comprimată automat.
-- [`docs/ai-logs/AI-log-Rol-B-Festival-Companion-complet.md`](docs/ai-logs/AI-log-Rol-B-Festival-Companion-complet.md): jurnalul structurat al lui B (hartă, program, recomandări, notificări, autentificare, roata zilnică), cu prompturile folosite, erorile întâlnite și deciziile luate. Este un rezumat structurat, nu exportul brut, cu cheile și datele personale scoase.
+- [`docs/ai-logs/AI-log-Rol-A-Festival-Companion-conversatie.md`](docs/ai-logs/AI-log-Rol-A-Festival-Companion-conversatie.md): **conversația completă** a căpitanului (A) cu Claude, din exportul oficial claude.ai, de la alegerea temei (11 decembrie) până la predare: arhitectură, server, simulare, prognoze, conturi și cloud, premii, panou organizator, temă, depanare. Cheile, emailurile, linkul de predare și identificatorii de cont au fost eliminate.
+- [`docs/ai-logs/AI-log-Rol-B-Festival-Companion-complet.md`](docs/ai-logs/AI-log-Rol-B-Festival-Companion-complet.md): jurnalul structurat al lui B (Claude): hartă, program, recomandări, notificări, autentificare, roata zilnică, cu prompturile folosite, erorile întâlnite și deciziile luate.
+- [`docs/ai-logs/AI-log-Rol-C-Festival-Companion.md`](docs/ai-logs/AI-log-Rol-C-Festival-Companion.md): jurnalul structurat al lui C (ChatGPT): gamificare, colectarea automată a recompenselor, Festival SOS, conflicte Git și pregătirea pitch-ului.
+
+Jurnalele lui B și C sunt rezumate structurate ale conversațiilor (nu exporturi brute), cu cheile și datele personale scoase.
 
 ## Reguli pe care le-am respectat
 - **Date exclusiv fictive:** artiști, scene, sponsori (Frostelle, Grill Orbit, Ampera Labs), utilizatori și cele 36 de persoane virtuale sunt inventate. Nu am folosit artiști, mărci sau imagini reale (Art. 9.1).
