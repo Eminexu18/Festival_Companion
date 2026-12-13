@@ -1,1 +1,193 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
+
+:root {
+  --bg: #050505;
+  --card: #111111;
+  --card-2: #181818;
+  --line: #303030;
+  --txt: #f2f2f2;
+  --muted: #a8a8a8;
+  --pink: #ff93d9;
+  --pink-2: #e06ab8;
+  --violet: #b78cff;
+  --gold: #f4c85d;
+}
+
+html, body, #root {
+  background: var(--bg) !important;
+  color: var(--txt);
+  font-family: "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* fundal cu glow-uri soft roz + violet */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 15% 0%, rgba(255,147,217,.16), transparent 70%),
+    radial-gradient(50% 40% at 100% 30%, rgba(183,140,255,.12), transparent 70%),
+    #050505;
+}
+
+/* ---------- titluri ---------- */
+h1, h2 {
+  font-weight: 900 !important;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+h1 {
+  color: var(--pink) !important;
+  background: none !important;
+  -webkit-text-fill-color: initial !important;
+}
+h3 { font-weight: 800; letter-spacing: -0.01em; }
+
+/* ---------- suprafețe ---------- */
+.bg-slate-950 { background: transparent !important; }
+
+.bg-slate-900,
+.bg-slate-900\/95,
+.bg-slate-900\/90,
+.bg-slate-900\/85,
+.bg-slate-900\/80 {
+  background: var(--card) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 28px !important;
+  box-shadow: 0 0 0 1px rgba(255,147,217,.05), 0 12px 40px rgba(0,0,0,.5);
+}
+
+.bg-slate-800,
+.bg-slate-800\/80,
+.bg-slate-800\/60 {
+  background: var(--card-2) !important;
+  border: 1px solid var(--line);
+  border-radius: 20px !important;
+}
+.bg-slate-700 { background: #232323 !important; }
+
+.border-slate-700, .border-slate-800, .border-slate-600 {
+  border-color: var(--line) !important;
+}
+
+.text-slate-300, .text-slate-200 { color: #d9d9d9 !important; }
+.text-slate-400, .text-slate-500 { color: var(--muted) !important; }
+
+/* ---------- accent: smarald -> roz ---------- */
+.text-emerald-400, .text-emerald-300, .text-emerald-500 { color: var(--pink) !important; }
+.border-emerald-500, .border-emerald-400 { border-color: var(--pink) !important; }
+.bg-emerald-500\/20, .bg-emerald-500\/10, .bg-emerald-900\/40 {
+  background: rgba(255,147,217,.12) !important;
+}
+
+/* ---------- butoane pill ---------- */
+.bg-emerald-500,
+.bg-emerald-600,
+.bg-blue-600,
+.bg-blue-500,
+.bg-violet-600,
+.bg-violet-500,
+.bg-indigo-600 {
+  background: var(--pink) !important;
+  color: #1a0b14 !important;
+  font-weight: 800 !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  box-shadow: 0 0 22px rgba(255,147,217,.35);
+  transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.bg-emerald-500:hover,
+.bg-emerald-600:hover,
+.bg-blue-600:hover,
+.bg-violet-600:hover {
+  background: var(--pink-2) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 0 30px rgba(255,147,217,.5);
+}
+.bg-emerald-500:active, .bg-blue-600:active, .bg-violet-600:active { transform: scale(.97); }
+
+/* butoane secundare (gri) tot pill */
+button.bg-slate-800, button.bg-slate-700, a.bg-slate-800, a.bg-slate-700 {
+  border-radius: 999px !important;
+  font-weight: 700;
+}
+
+/* aurul pentru premii / sponsori */
+.text-amber-400, .text-yellow-400, .text-amber-300 { color: var(--gold) !important; }
+.bg-amber-500, .bg-yellow-500 {
+  background: var(--gold) !important;
+  color: #201500 !important;
+  border-radius: 999px !important;
+  font-weight: 800;
+}
+
+/* ---------- inputuri ---------- */
+input, textarea, select {
+  background: #0c0c0c !important;
+  color: var(--txt) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 999px !important;
+  padding-inline: 1rem;
+}
+textarea { border-radius: 20px !important; }
+input:focus, textarea:focus, select:focus {
+  outline: none !important;
+  border-color: var(--pink) !important;
+  box-shadow: 0 0 0 3px rgba(255,147,217,.2);
+}
+
+/* ---------- bara de jos ---------- */
+nav.fixed {
+  background: rgba(10,10,10,.88) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line) !important;
+}
+nav.fixed a, nav.fixed button {
+  font-weight: 700;
+  color: var(--muted);
+}
+nav.fixed a[aria-current="page"],
+nav.fixed a.active,
+nav.fixed .text-emerald-400 {
+  color: var(--pink) !important;
+  text-shadow: 0 0 14px rgba(255,147,217,.6);
+}
+
+/* ---------- hartă ---------- */
+.leaflet-container { background: #000 !important; border-radius: 0; }
+.leaflet-control-zoom a {
+  background: var(--card) !important;
+  color: var(--pink) !important;
+  border-color: var(--line) !important;
+}
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+  background: var(--card) !important;
+  color: var(--txt) !important;
+  border: 1px solid var(--line);
+  border-radius: 20px !important;
+}
+
+/* ---------- scrollbar ---------- */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 999px; }
+::selection { background: var(--pink); color: #1a0b14; }
+
+/* ---------- stări "finalizat": verde -> roz închis ---------- */
+.bg-emerald-900, .bg-emerald-900\/40, .bg-emerald-900\/50, .bg-emerald-900\/60,
+.bg-emerald-950, .bg-emerald-950\/40, .bg-emerald-950\/50, .bg-emerald-950\/60,
+.bg-emerald-800, .bg-emerald-800\/40, .bg-emerald-800\/50, .bg-emerald-800\/60,
+.bg-green-900, .bg-green-950, .bg-green-800 {
+  background: rgba(255,147,217,.10) !important;
+  border-color: rgba(255,147,217,.35) !important;
+}
+
+.border-emerald-700, .border-emerald-600, .border-emerald-800,
+.border-emerald-500\/30, .border-emerald-500\/40, .border-emerald-500\/50,
+.border-green-700, .border-green-600 {
+  border-color: rgba(255,147,217,.35) !important;
+}
