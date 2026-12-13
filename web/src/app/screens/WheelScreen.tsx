@@ -26,6 +26,15 @@ function useCountdown(active: boolean) {
   return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`
 }
 
+const SEG = [
+  { bg: '#ff93d9', fg: '#1a0b14' },
+  { bg: '#1a1a1a', fg: '#ffffff' },
+  { bg: '#b78cff', fg: '#1a0b14' },
+  { bg: '#262626', fg: '#ffffff' },
+  { bg: '#f4c85d', fg: '#201500' },
+  { bg: '#e06ab8', fg: '#1a0b14' },
+]
+
 export default function WheelScreen() {
   const { logout } = useAuth()
   const { isLoggedIn, canSpin, loading, vouchers, spin } = useDailySpin()
@@ -83,7 +92,7 @@ export default function WheelScreen() {
 
       <div className="relative mx-auto aspect-square w-full max-w-[300px]">
         {/* Indicatorul de sus */}
-        <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1 border-x-[12px] border-t-[20px] border-x-transparent border-t-emerald-400 drop-shadow" />
+        <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1 border-x-[12px] border-t-[20px] border-x-transparent border-t-[#ff93d9] drop-shadow" />
         <svg
           viewBox="0 0 200 200"
           className="h-full w-full"
@@ -99,8 +108,8 @@ export default function WheelScreen() {
               <g key={p.id}>
                 <path
                   d={`M100 100 L${pt(a0)} A${R} ${R} 0 0 1 ${pt(a0 + SLICE)} Z`}
-                  fill={p.color}
-                  stroke="#0f172a"
+                  fill={SEG[i % SEG.length].bg}
+                  stroke="#050505"
                   strokeWidth="1.5"
                 />
                 <text
@@ -109,7 +118,7 @@ export default function WheelScreen() {
                   textAnchor="middle"
                   fontSize="10"
                   fontWeight="700"
-                  fill="white"
+                  fill={SEG[i % SEG.length].fg}
                   transform={`rotate(${a0 + SLICE / 2} 100 100)`}
                 >
                   {p.short}
@@ -117,7 +126,7 @@ export default function WheelScreen() {
               </g>
             )
           })}
-          <circle cx="100" cy="100" r="14" fill="#0f172a" stroke="#34d399" strokeWidth="2" />
+          <circle cx="100" cy="100" r="14" fill="#050505" stroke="#ff93d9" strokeWidth="2" />
         </svg>
       </div>
 
