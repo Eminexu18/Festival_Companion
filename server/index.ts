@@ -6,6 +6,8 @@ import { Server } from 'socket.io'
 import { aggregateCrowd } from '../shared/crowd.ts'
 import { blockZone, createInitialCrowd, unblockZone } from '../shared/simulation.ts'
 import type { CrowdState, FriendInfo, PersonRef, Presence, ProfileState, Zone } from '../shared/types.ts'
+import { FESTIVAL_END, FESTIVAL_MIN_PER_REAL_MIN, FESTIVAL_START } from '../shared/forecast.ts'
+import { createPeople, stepPeople } from './people.ts'
 
 const zones = JSON.parse(
   readFileSync(new URL('../data/zones.json', import.meta.url), 'utf-8'),
@@ -16,9 +18,9 @@ app.use(cors())
 const httpServer = createServer(app)
 const io = new Server(httpServer, { cors: { origin: '*' } })
 
-const CAPACITY = 8 // persoane pe zonă la care o considerăm plină
-const BOTS = 24
-const TICK_MS = 3000
+const CAPACITY = 10 // persoane pe zonă la care o considerăm plină
+const PEOPLE = 36
+const TICK_MS = 2000
 const capacity = Object.fromEntries(zones.map((z) => [z.id, CAPACITY]))
 
 const isZone = (v: unknown): v is string => typeof v === 'string' && zones.some((z) => z.id === v)
@@ -31,34 +33,20 @@ const ackOf = (ack: unknown) => (typeof ack === 'function' ? (ack as (r: unknown
 const presences = new Map<string, Presence>()
 let crowd: CrowdState = createInitialCrowd(zones)
 
-// ---------- Vizitatori virtuali (aglomerație) ----------
-const botZone = new Map<string, string>()
-for (let i = 0; i < BOTS; i++) botZone.set(`bot-${i}`, zones[i % zones.length].id)
-let hotZone = zones[1]?.id ?? zones[0].id
-
-setInterval(() => {
-  hotZone = zones[Math.floor(Math.random() * zones.length)].id
-}, 45_000)
-
-function moveBots(now: number) {
-  for (const [id, zoneId] of botZone) {
-    const zone = zones.find((z) => z.id === zoneId)
-    if (!zone) continue
-    const mustLeave = crowd.blocked.includes(zoneId)
-    if (mustLeave || Math.random() < 0.35) {
-      const pick =
-        Math.random() < 0.4 ? hotZone : zone.neighbors[Math.floor(Math.random() * zone.neighbors.length)]
-      if (pick && !crowd.blocked.includes(pick)) botZone.set(id, pick)
-    }
-    presences.set(id, { userId: id, zoneId: botZone.get(id) ?? zoneId, at: now })
-  }
-}
+// ---------- Utilizatori virtuali cu program propriu ----------
+let festivalClock = FESTIVAL_START
+const STEP = (FESTIVAL_MIN_PER_REAL_MIN * TICK_MS) / 60000 // minute de festival pe tick
+const people = createPeople(zones, PEOPLE)
 
 setInterval(() => {
   const now = Date.now()
-  moveBots(now)
+  festivalClock += STEP
+  if (festivalClock >= FESTIVAL_END) festivalClock = FESTIVAL_START
+  stepPeople(people, festivalClock, STEP, crowd, zones)
+  for (const p of people) presences.set(p.id, { userId: p.id, zoneId: p.zoneId, at: now })
   crowd = aggregateCrowd([...presences.values()], zones, crowd, now, capacity)
   io.emit('crowd:update', crowd)
+  io.emit('clock:update', festivalClock)
 }, TICK_MS)
 
 // ---------- Profile și prieteni ----------
@@ -175,6 +163,7 @@ setInterval(() => {
 // ---------- Conexiuni ----------
 io.on('connection', (socket) => {
   socket.emit('crowd:update', crowd)
+  socket.emit('clock:update', festivalClock)
 
   // Raportarea zonei în care mă aflu (doar zona, anonim; valabil 60 de secunde).
   socket.on('presence:report', (zoneId: unknown) => {
@@ -340,7 +329,7 @@ io.on('connection', (socket) => {
 })
 
 app.get('/', (_req, res) => {
-  res.json({ ok: true, hotZone, crowd })
+  res.json({ ok: true, clock: festivalClock, crowd })
 })
 
 const PORT = Number(process.env.PORT) || 3001
