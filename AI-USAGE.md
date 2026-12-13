@@ -7,6 +7,7 @@ Declarație pentru HACKSTAGE (Art. 9). Echipa a folosit AI pe parcursul întregu
 - **Generator de imagini AI** pentru imaginea de fundal a hărții festivalului: *[instrumentul și promptul folosit]*. Imaginea nu reproduce locuri, logo-uri sau opere existente.
 
 ## Jurnalele membrilor
+- [`docs/ai-logs/AI-log-Rol-A-Festival-Companion-conversatie.md`](docs/ai-logs/AI-log-Rol-A-Festival-Companion-conversatie.md): conversația completă a căpitanului (A) cu Claude, în ordine cronologică (arhitectură, server, simulare, prognoze, conturi și cloud, premii, panou organizator, temă, depanare). Cheile, emailurile și linkul de predare au fost eliminate. Prima parte a sesiunii apare doar ca rezumat, deoarece a fost comprimată automat.
 - [`docs/ai-logs/AI-log-Rol-B-Festival-Companion-complet.md`](docs/ai-logs/AI-log-Rol-B-Festival-Companion-complet.md): jurnalul structurat al lui B (hartă, program, recomandări, notificări, autentificare, roata zilnică), cu prompturile folosite, erorile întâlnite și deciziile luate. Este un rezumat structurat, nu exportul brut, cu cheile și datele personale scoase.
 
 ## Reguli pe care le-am respectat
