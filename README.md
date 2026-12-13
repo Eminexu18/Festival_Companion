@@ -153,7 +153,7 @@ npm run dev
 
 ## Utilizarea AI
 
-Am folosit AI (Claude) pentru cod, depanare și documentație, iar tot ce a ieșit a fost integrat, testat și corectat de noi. Declarația completă e în [`AI-USAGE.md`](AI-USAGE.md); jurnalele de lucru sunt în [`docs/ai-logs/`](docs/ai-logs/), iar exportul conversațiilor e atașat la predare.
+Am folosit AI (Claude Chatgpt Si Gemini) pentru cod, depanare și documentație, iar tot ce a ieșit a fost integrat, testat și corectat de noi. Declarația completă e în [`AI-USAGE.md`](AI-USAGE.md); jurnalele de lucru sunt în [`docs/ai-logs/`](docs/ai-logs/), iar exportul conversațiilor e atașat la predare.
 
 ## Ce urmează
 
