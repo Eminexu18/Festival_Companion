@@ -22,11 +22,14 @@ export function useCrowdSimulation(zones: Zone[], intervalMs = 3000) {
     socket.on('disconnect', onDown)
     socket.on('connect_error', onDown)
     socket.on('crowd:update', onUpdate)
+        const onClock = (m: number) => useAppStore.getState().setFestivalClock(m)
+    socket.on('clock:update', onClock)
     return () => {
       socket.off('connect', onConnect)
       socket.off('disconnect', onDown)
       socket.off('connect_error', onDown)
       socket.off('crowd:update', onUpdate)
+      socket.off('clock:update', onClock)
     }
   }, [setCrowd, setConnected])
 

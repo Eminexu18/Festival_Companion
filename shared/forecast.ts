@@ -82,7 +82,9 @@ export function forecastCrowd(
   aheadMinutes = 0,
 ): CrowdState {
   const att = attractionAt(artists, stages, clockMinutes + aheadMinutes)
-  const w = Math.min(1, 0.65 + 0.35 * (aheadMinutes / 90)) // cu cât prognoza e mai departe, cu atât programul contează mai mult
+    // Cu date reale de pe server (counts), aglomerația de acum e deja rezultatul programului.
+  const w0 = base.counts ? 0 : 0.65
+  const w = Math.min(1, w0 + (1 - w0) * (aheadMinutes / 90))
   const levels: Record<ZoneId, number> = {}
   zones.forEach((z) => {
     if (base.blocked.includes(z.id)) {
